@@ -517,6 +517,7 @@ details.answer summary{cursor:pointer;font-weight:700;color:var(--accent);min-he
       <a href="#healing" data-view="healing">Healing over time</a>
       <a href="#my-plan" data-view="my-plan">What can I do?</a>
       <a href="knee.html" class="nav-out">Look inside: 3D knee</a>
+      <a href="shoulder.html" class="nav-out">Look inside: 3D shoulder</a>
     </nav>
   </header>
 
@@ -583,7 +584,7 @@ details.answer summary{cursor:pointer;font-weight:700;color:var(--accent);min-he
         <div class="figure-host" id="ankle-scene" hidden></div>
         <div class="figure-host" id="zoom-scene" hidden></div>
         <div class="why" aria-live="polite"><span class="eyebrow">Why?</span><span id="why"></span></div>
-        <p class="hint look-inside">Want to see what’s inside a joint? <a href="knee.html">Explore a real knee in 3D →</a></p>
+        <p class="hint look-inside">Want to see what’s inside a joint? Explore a real <a href="knee.html">knee</a> or <a href="shoulder.html">shoulder</a> in 3D.</p>
         <p class="hint" id="figure-hint">Tap the ankle to send a signal. Small signals fade at the gate; strong ones travel up to the brain.</p>
       </div>
       <aside class="readout">
@@ -954,14 +955,19 @@ const PRESETS=[
   {id:'kneebone',site:'knee',name:'Knee OA: “bone on bone”',story:'Same knee, same X-ray. You were told it is “bone on bone”, so you have stopped walking and you dread the stairs.',take:'Same knee, louder pain. Scary words press the accelerator.',target:5.5,v:{damage:2,load:3,touch:2,inflam:2,alarm:5,worst:8,stress:6,focus:8,understanding:3}},
   {id:'kneeflare',site:'knee',name:'Knee OA flare',story:'A big weekend in the garden. Today your knee is puffy, stiff and sore.',take:'An irritated joint lining, not new wear. Flares settle in a few days.',target:5.6,v:{damage:2,load:6,touch:3,inflam:6,alarm:4,worst:5,stress:4,focus:6,understanding:6}},
   {id:'kneestrong',site:'knee',name:'Knee OA, 12 weeks stronger',story:'Twelve weeks of strength training and walking. The same knee lets you garden and play golf again.',take:'The X-ray hasn’t changed. Your strength, confidence and alarm have.',target:1.1,v:{damage:2,load:5,touch:2,inflam:1,alarm:2,worst:1,stress:2,focus:3,understanding:9}},
+  {id:'shoulderache',site:'shoulder',name:'Shoulder, everyday ache',story:'Your shoulder aches when you reach to the top shelf or lie on that side. You keep using it, and it settles in between.',take:'Mild pain from a busy, sensitive shoulder. The brake is working.',target:2.3,v:{damage:1,load:4,touch:2,inflam:2,alarm:4,worst:4,stress:4,focus:5,understanding:5}},
+  {id:'shouldertear',site:'shoulder',name:'Shoulder: “my scan shows a tear”',story:'Same shoulder, same ache. Then a scan report says “partial-thickness tear”, and now you are scared to lift your arm.',take:'About half of shoulders without pain show the same finding. Scary words press the accelerator.',target:5.0,v:{damage:1,load:3,touch:2,inflam:2,alarm:6,worst:8,stress:6,focus:8,understanding:3}},
+  {id:'frozen',site:'shoulder',name:'Frozen shoulder',story:'Over a few months your shoulder has become stiff and sore, worst at night.',take:'An irritated, tight capsule and a sensitive alarm, not a tear. It is slow, and it does get better.',target:4.6,v:{damage:2,load:3,touch:4,inflam:5,alarm:6,worst:6,stress:6,focus:7,understanding:5}},
+  {id:'shoulderstrong',site:'shoulder',name:'Shoulder, 12 weeks stronger',story:'Twelve weeks of graded strength work. You can reach, lift and sleep on that side again.',take:'A scan would look the same. Your strength, range and confidence have changed.',target:0.8,v:{damage:1,load:5,touch:2,inflam:1,alarm:2,worst:1,stress:2,focus:3,understanding:9}},
   {id:'fear',name:'Fear, no damage',story:'A friendly dog puts its paw on your leg. You have been scared of dogs since childhood.',take:'Pain without damage is still real pain.',target:2.8,v:{damage:0,load:1,touch:6,inflam:0,alarm:1,worst:10,stress:8,focus:9,understanding:5}}
 ];
 /*MODEL-END*/
-const PRESET_DAYS={kneeoa:400,kneebone:400,kneeflare:400,kneestrong:480,doms:2,sprain1:0.5,sprainworst:0.5,sprain3:21,midgame:0.05,tendon:3,persistent:200,touch:300};
+const PRESET_DAYS={kneeoa:400,kneebone:400,kneeflare:400,kneestrong:480,shoulderache:120,shouldertear:120,frozen:150,shoulderstrong:200,doms:2,sprain1:0.5,sprainworst:0.5,sprain3:21,midgame:0.05,tendon:3,persistent:200,touch:300};
 PRESETS.forEach(p=>{if(PRESET_DAYS[p.id]!=null)p.v.time=PRESET_DAYS[p.id];});
 
 const presetById=id=>PRESETS.find(p=>p.id===id);
-const SITES={ankle:{word:'ankle',Word:'Ankle',y:598,name:'Ankle scenarios'},knee:{word:'knee',Word:'Knee',y:470,name:'Knee scenarios'}};
+const SITES={ankle:{word:'ankle',Word:'Ankle',y:598,name:'Ankle scenarios'},knee:{word:'knee',Word:'Knee',y:470,name:'Knee scenarios'},shoulder:{word:'shoulder',Word:'Shoulder',y:152,x:266,g:128,name:'Shoulder scenarios'}};
+const SITE_DEFAULT={ankle:'sprain1',knee:'kneeoa',shoulder:'shoulderache'},SITE_PAGE={knee:'knee.html',shoulder:'shoulder.html'};
 const siteOf=s=>(s&&SITES[s.site])?s.site:'ankle';
 
 const TISSUES={muscle:{label:'Muscle',days:32},bone:{label:'Bone',days:49},connective:{label:'Ligament, tendon, disc',days:456}};
@@ -1036,7 +1042,7 @@ function setDog(g,lvl){if(!g||g._lvl===lvl)return;g._lvl=lvl;
   DOG_TOGGLE.forEach(c=>g.querySelectorAll('.'+c).forEach(e=>e.style.display=DOG_SHOW[lvl].includes(c)?'':'none'));
   const r=g.querySelector('.dg-ring');if(r)r.style.stroke=`var(--guard${lvl})`;}
 
-function bodySVG(p,compact,site){const S=SITES[site]||SITES.ankle,Y=S.y,K=site==='knee';
+function bodySVG(p,compact,site){const S=SITES[site]||SITES.ankle,Y=S.y,K=site==='knee',SH=site==='shoulder',X=S.x||238,G=S.g||299,DX=SH?300:290,DY=SH?94:Y-50;
   const limbs=[['M142 142 Q116 200 108 254 Q100 310 96 362',28],['M258 142 Q284 200 292 254 Q300 310 304 362',28],
     ['M168 336 Q160 410 162 470 Q164 540 162 604',40],['M232 336 Q240 410 238 470 Q236 540 238 604',40]];
   const torso='M140 132 C160 122 240 122 260 132 C276 140 280 160 276 190 L262 290 C258 312 262 332 266 352 L134 352 C138 332 142 312 138 290 L124 190 C120 160 124 140 140 132 Z';
@@ -1044,16 +1050,20 @@ function bodySVG(p,compact,site){const S=SITES[site]||SITES.ankle,Y=S.y,K=site==
     <circle class="solid" cx="95" cy="378" r="15"/><circle class="solid" cx="305" cy="378" r="15"/><ellipse class="solid" cx="154" cy="622" rx="22" ry="11"/><ellipse class="solid" cx="246" cy="622" rx="22" ry="11"/>`;
   const limbOut=limbs.map(([d,w])=>`<path class="limb" d="${d}" stroke-width="${w+3}"/>`).join('');
   const limbIn=limbs.map(([d,w])=>`<path class="limb" d="${d}" stroke-width="${w}"/>`).join('');
-  const tears=[[-14,-8],[12,-12],[-10,10],[14,8],[0,-18],[2,16]].map(([dx,dy])=>{const x=238+dx,y=Y+dy;return `<path class="tear" d="M${x-5} ${y} l3 -4 l3 4 l3 -4 l2 3"/>`;}).join('');
-  const nervePath=K?'M238 470 C238 432 235 404 229 380 C222 356 212 330 201 303':'M238 598 C242 540 236 500 236 460 C236 410 226 360 214 330 C208 316 204 308 201 303';
+  const tears=[[-14,-8],[12,-12],[-10,10],[14,8],[0,-18],[2,16]].map(([dx,dy])=>{const x=X+dx,y=Y+dy;return `<path class="tear" d="M${x-5} ${y} l3 -4 l3 4 l3 -4 l2 3"/>`;}).join('');
+  const nervePath=SH?'M266 152 C252 146 232 138 220 133 C212 130 206 129 201 129':K?'M238 470 C238 432 235 404 229 380 C222 356 212 330 201 303':'M238 598 C242 540 236 500 236 460 C236 410 226 360 214 330 C208 316 204 308 201 303';
   const labels=compact?'':`
     <g aria-hidden="true">
       <path class="leader" d="M228 52 L318 52 L326 46"/><text class="svg-label" x="330" y="44">The brain</text><text class="svg-sub" x="330" y="60">threat or no threat?</text>
-      <path class="leader" d="M208 200 L326 200"/><text class="svg-label" x="330" y="198">Spinal cord</text><text class="svg-sub" x="330" y="214">CNS, to the brain</text>
+      ${SH?`<path class="leader" d="M208 270 L326 270"/><text class="svg-label" x="330" y="268">Spinal cord</text><text class="svg-sub" x="330" y="284">CNS, to the brain</text>
+      <path class="leader" d="M216 130 L262 124 L326 124"/><text class="svg-label" x="330" y="122">The gate</text><text class="svg-sub" x="330" y="138">dorsal horn, neck level</text>
+      <path class="leader" d="M236 139 L300 224 L326 224"/><text class="svg-label" x="330" y="222">The nerve</text><text class="svg-sub" x="330" y="238">PNS: shoulder to spine</text>
+      <path class="leader" d="M280 156 L304 174 L326 174"/><text class="svg-label" x="330" y="172">The sensor</text><text class="svg-sub" x="330" y="188">nociceptor</text>
+      <text class="svg-small" x="${DX-25}" y="${DY+4}" text-anchor="end">guard dog</text>`:`<path class="leader" d="M208 200 L326 200"/><text class="svg-label" x="330" y="198">Spinal cord</text><text class="svg-sub" x="330" y="214">CNS, to the brain</text>
       <path class="leader" d="M216 300 L326 300"/><text class="svg-label" x="330" y="298">The gate</text><text class="svg-sub" x="330" y="314">dorsal horn synapse</text>
       <path class="leader" d="${K?'M236 400 L326 400':'M244 460 L326 460'}"/><text class="svg-label" x="330" y="${K?398:458}">The nerve</text><text class="svg-sub" x="330" y="${K?414:474}">PNS: ${S.word} to spine</text>
       <path class="leader" d="M252 ${Y} L326 ${Y}"/><text class="svg-label" x="330" y="${Y-2}">The sensor</text><text class="svg-sub" x="330" y="${Y+14}">nociceptor</text>
-      <text class="svg-small" x="290" y="${Y-20}" text-anchor="middle">guard dog</text>
+      <text class="svg-small" x="290" y="${Y-20}" text-anchor="middle">guard dog</text>`}
       <text class="svg-sub" x="100" y="22" text-anchor="middle" font-weight="700">Volume dial</text>
       <text class="svg-small" x="70" y="102" text-anchor="middle">quieter</text><text class="svg-small" x="130" y="102" text-anchor="middle">louder</text>
       <text class="svg-small" x="52" y="117" text-anchor="end">brake</text><text class="svg-small" x="52" y="131" text-anchor="end">boost</text>
@@ -1063,18 +1073,18 @@ function bodySVG(p,compact,site){const S=SITES[site]||SITES.ankle,Y=S.y,K=site==
   <radialGradient id="${p}-glow"><stop offset=".3" style="stop-color:var(--pain);stop-opacity:.9"/><stop offset="1" style="stop-color:var(--pain);stop-opacity:0"/></radialGradient></defs>
   <g class="fig-out">${limbOut}${solids}</g>
   <g class="fig-in">${limbIn}${solids}</g>
-  <circle class="inflam" cx="238" cy="${Y}" r="38" style="fill:url(#${p}-inf)" opacity="0"/>
+  <circle class="inflam" cx="${X}" cy="${Y}" r="38" style="fill:url(#${p}-inf)" opacity="0"/>
   <g class="tears">${tears}</g>
   <circle class="brain-glow" cx="200" cy="58" r="48" style="fill:url(#${p}-glow)" opacity="0"/>
   <path class="cord" d="M200 84 L200 302"/><path class="cord-core" d="M200 84 L200 302"/>
   <path class="nerve" d="${nervePath}"/>
   <path class="flow-pns" d="${nervePath}" stroke-width="0" opacity=".35"/>
-  <path class="flow-cord" d="M203 300 L203 82" stroke-width="0" opacity=".35"/>
-  <path class="ghost p-pns" d="${nervePath}"/><path class="ghost p-asc" d="M203 300 L203 74"/><path class="ghost p-desc" d="M197 76 L197 298"/>
+  <path class="flow-cord" d="M203 ${G+1} L203 82" stroke-width="0" opacity=".35"/>
+  <path class="ghost p-pns" d="${nervePath}"/><path class="ghost p-asc" d="M203 ${G+1} L203 74"/><path class="ghost p-desc" d="M197 76 L197 ${G-1}"/>
   <ellipse class="brain-shape" cx="200" cy="56" rx="27" ry="21"/>
   <path class="gyri" d="M200 37 V75 M180 50 q6 -8 13 -2 M207 48 q7 -6 13 2 M178 63 q7 6 15 0 M207 63 q8 6 15 -1"/>
-  <g class="alarm"><path class="star" d="${star(184,286,7)}"/><path class="star" d="${star(218,312,7)}"/><path class="star" d="${star(182,318,6)}"/></g>
-  <g class="gate"><rect class="gate-bg" x="185" y="290" width="30" height="18" rx="6"/><rect class="leaf leaf-l" x="188" y="297" width="12" height="4" rx="2"/><rect class="leaf leaf-r" x="200" y="297" width="12" height="4" rx="2"/></g>
+  <g class="alarm"><path class="star" d="${star(184,G-13,7)}"/><path class="star" d="${star(218,G+13,7)}"/><path class="star" d="${star(182,G+19,6)}"/></g>
+  <g class="gate"><rect class="gate-bg" x="185" y="${G-9}" width="30" height="18" rx="6"/><rect class="leaf leaf-l" x="188" y="${G-2}" width="12" height="4" rx="2"/><rect class="leaf leaf-r" x="200" y="${G-2}" width="12" height="4" rx="2"/></g>
   <g class="dial" transform="translate(100 66)">
     <path class="dial-cool" d="${arc(30,-125,-2)}"/><path class="dial-warm" d="${arc(30,2,125)}"/>
     <circle class="knob" r="19"/><line class="needle" x1="0" y1="0" x2="0" y2="-16"/>
@@ -1082,19 +1092,19 @@ function bodySVG(p,compact,site){const S=SITES[site]||SITES.ankle,Y=S.y,K=site==
   <g aria-hidden="true"><rect class="bb-track" x="58" y="110" width="64" height="7" rx="3.5"/><rect class="bb-brake" x="58" y="110" width="0" height="7" rx="3.5"/>
     <rect class="bb-track" x="58" y="124" width="64" height="7" rx="3.5"/><rect class="bb-accel" x="58" y="124" width="0" height="7" rx="3.5"/></g>
   <path class="dial-link" d="M122 60 L172 56"/>
-  <g class="dog" transform="translate(290 ${Y-50}) scale(1.15)">${dogSVG()}</g>
+  <g class="dog" transform="translate(${DX} ${DY}) scale(1.15)">${dogSVG()}</g>
   <g class="pulses"></g>
   <g class="sensor" tabindex="${compact?-1:0}" role="button" aria-label="Send a signal from the ${S.word}">
-    <circle class="sensor-hit" cx="238" cy="${Y}" r="24"/><circle class="sensor-ring" cx="238" cy="${Y}" r="11"/><circle class="sensor-dot" cx="238" cy="${Y}" r="5.5"/>
+    <circle class="sensor-hit" cx="${X}" cy="${Y}" r="24"/><circle class="sensor-ring" cx="${X}" cy="${Y}" r="11"/><circle class="sensor-dot" cx="${X}" cy="${Y}" r="5.5"/>
   </g>
   <g class="rings">
-    <circle class="ring" data-part="sensor" cx="238" cy="${Y}" r="24"/>
-    <circle class="ring" data-part="gate" cx="200" cy="299" r="26"/>
+    <circle class="ring" data-part="sensor" cx="${X}" cy="${Y}" r="24"/>
+    <circle class="ring" data-part="gate" cx="200" cy="${G}" r="26"/>
     <ellipse class="ring" data-part="cord" cx="200" cy="190" rx="22" ry="120"/>
     <circle class="ring" data-part="brain" cx="200" cy="58" r="42"/>
     <ellipse class="ring" data-part="dial" cx="92" cy="86" rx="62" ry="62"/>
-    <circle class="ring" data-part="alarm" cx="200" cy="300" r="34"/>
-    <circle class="ring" data-part="dog" cx="290" cy="${Y-50}" r="28"/>
+    <circle class="ring" data-part="alarm" cx="200" cy="${G+1}" r="34"/>
+    <circle class="ring" data-part="dog" cx="${DX}" cy="${DY}" r="28"/>
   </g>
   ${labels}
   </svg>`;
@@ -1429,7 +1439,7 @@ function setTime(days,apply){state.time=clamp(days,0,timeMax());
 
 /* ---------- Presets UI ---------- */
 function buildPresets(){$('#preset-chips').insertAdjacentHTML('beforebegin',`<div class="seg region-seg" id="region-seg" role="group" aria-label="Body area">${Object.entries(SITES).map(([k,v])=>`<button type="button" data-region="${k}" aria-pressed="false">${v.name}</button>`).join('')}</div>`);
-  $('#region-seg').addEventListener('click',e=>{const b=e.target.closest('[data-region]');if(!b||b.dataset.region===siteOf(state))return;applyPreset(state,b.dataset.region==='knee'?'kneeoa':'sprain1');save();refresh();});
+  $('#region-seg').addEventListener('click',e=>{const b=e.target.closest('[data-region]');if(!b||b.dataset.region===siteOf(state))return;applyPreset(state,SITE_DEFAULT[b.dataset.region]||'sprain1');save();refresh();});
   $('#preset-chips').innerHTML=PRESETS.map(p=>`<button class="chip" data-preset="${p.id}" aria-pressed="false">${p.name}</button>`).join('');
   $('#preset-chips').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(!b)return;applyPreset(state,b.dataset.preset);save();refresh();});}
 
@@ -1448,8 +1458,8 @@ function refresh(){const m=painModel(state);
   $('#story-name').textContent=p?p.name:'Your own scenario';
   const so=!p&&state.storyOverride;if(so)$('#story-name').textContent=so.name;
   $('#story-text').textContent=p?`${p.story} ${p.take}`:so?so.text:'You have changed the sliders. Pick a scenario above to load a story.';
-  {const sl=$('#story-link'),isT=state.presetId==='tendon',isK=siteOf(state)==='knee';sl.hidden=!(state.presetId==='doms'||isT||isK||(so&&so.doms));
-   sl.href=isK?'knee.html?from=app':isT?'#tendon':'#doms';sl.textContent=isK?'Look inside this knee in 3D \u2192':isT?'The 24-hour check for tendons \u2192':'Why DOMS peaks at 48 hours \u2192';}
+  {const sl=$('#story-link'),isT=state.presetId==='tendon',st=siteOf(state),isK=!!SITE_PAGE[st];sl.hidden=!(state.presetId==='doms'||isT||isK||(so&&so.doms));
+   sl.href=isK?SITE_PAGE[st]+'?from=app':isT?'#tendon':'#doms';sl.textContent=isK?'Look inside this '+SITES[st].word+' in 3D \u2192':isT?'The 24-hour check for tendons \u2192':'Why DOMS peaks at 48 hours \u2192';}
   siteText();saveState();
   explorMeters.set(state.damage,m.P);healMeters.set(state.damage,m.P);planMeters.set(state.damage,m.P);
   const why=explain(state,m);if($('#why').textContent!==why)$('#why').textContent=why;
@@ -1713,7 +1723,7 @@ function setView(v){curView=v;$('#body-scene').hidden=v!=='body';$('#ankle-scene
 function hintFor(v){return HINTS[v].replace('SITE',SITES[siteOf(state)].word);}
 function siteText(){const S=SITES[siteOf(state)];const b=$('#v-ankle');if(b.textContent!==S.Word){b.textContent=S.Word;b.setAttribute('aria-label','Zoom into the '+S.word);}
   const g=$('#f-guard-l');if(g)g.textContent='Guard dog at the '+S.word;const h=$('#figure-hint');if(h&&h.textContent!==hintFor(curView))h.textContent=hintFor(curView);
-  const li=$('.look-inside');if(li)li.hidden=siteOf(state)==='knee';
+  const li=$('.look-inside');if(li)li.hidden=siteOf(state)!=='ankle';
   const at=$('#ankle-scene .ak-site');if(at)at.textContent=S.Word+' tissue';
   $$('#region-seg [data-region]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.region===siteOf(state))));
   $$('#preset-chips [data-preset]').forEach(x=>{x.hidden=(presetById(x.dataset.preset).site||'ankle')!==siteOf(state);});}
@@ -1747,7 +1757,7 @@ function endTour(){tourStep=-1;$('#tour').hidden=true;allFigs().forEach(s=>s.hig
 const scenes=[];
 load();
 applyPreset(state,'sprain1',false);
-{const q=new URLSearchParams(location.search);if(q.get('restore')&&restoreState()&&!state.presetId)state.storyOverride={name:'Your settings from the 3D knee',text:'These are the alarm settings you chose on the 3D knee. Move any slider to see how it changes the pain.'};else if(q.get('preset')&&presetById(q.get('preset')))applyPreset(state,q.get('preset'));}
+{const q=new URLSearchParams(location.search);if(q.get('restore')&&restoreState()&&!state.presetId){const w=SITES[siteOf(state)].word;state.storyOverride={name:'Your settings from the 3D '+w,text:'These are the alarm settings you chose on the 3D '+w+'. Move any slider to see how it changes the pain.'};}else if(q.get('preset')&&presetById(q.get('preset')))applyPreset(state,q.get('preset'));}
 const explorMeters=makeMeters($('#explore-meters'),false);
 const healMeters=makeMeters($('#healing-meters'),true);
 const planMeters=makeMeters($('#plan-meters'),false);
@@ -1766,7 +1776,7 @@ $('#v-body').addEventListener('click',()=>setView('body'));
 $('#v-ankle').addEventListener('click',()=>setView('ankle'));
 $('#v-gate').addEventListener('click',()=>setView('gate'));
 $('#poke').addEventListener('click',()=>{const sc=allFigs().find(s=>s.visible());if(sc)sc.poke();});
-$('#reset').addEventListener('click',()=>{applyPreset(state,siteOf(state)==='knee'?'kneeoa':'sprain1');state.ex=0;setView('body');save();refresh();});
+$('#reset').addEventListener('click',()=>{applyPreset(state,SITE_DEFAULT[siteOf(state)]||'sprain1');state.ex=0;setView('body');save();refresh();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-exercise]')){state.ex=1;toast('Exercise effect on. It fades over about 40 seconds.');refresh();}});
 $('#tissue-seg').addEventListener('click',e=>{const b=e.target.closest('[data-tissue]');if(!b)return;const frac=state.time/timeMax();state.tissue=b.dataset.tissue;$$('#tissue-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));setTime(frac*timeMax(),true);});
 $('#path-seg').addEventListener('click',e=>{const b=e.target.closest('[data-path]');if(!b)return;state.path=b.dataset.path;$$('#path-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));setTime(state.time,true);});
