@@ -51,6 +51,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding-bottom:2px}
 .nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-weight:700;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
 .nav a:hover{color:var(--ink);background:var(--surface-2)}
+.nav a.nav-out{color:var(--accent);border:1px solid var(--line)}
+.look-inside a{color:var(--accent);font-weight:700}
 .nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
 .view{padding-block:22px 8px}
 
@@ -513,6 +515,7 @@ details.answer summary{cursor:pointer;font-weight:700;color:var(--accent);min-he
       <a href="#compare" data-view="compare">Compare</a>
       <a href="#healing" data-view="healing">Healing over time</a>
       <a href="#my-plan" data-view="my-plan">What can I do?</a>
+      <a href="knee.html" class="nav-out">Look inside: 3D knee</a>
     </nav>
   </header>
 
@@ -579,6 +582,7 @@ details.answer summary{cursor:pointer;font-weight:700;color:var(--accent);min-he
         <div class="figure-host" id="ankle-scene" hidden></div>
         <div class="figure-host" id="zoom-scene" hidden></div>
         <div class="why" aria-live="polite"><span class="eyebrow">Why?</span><span id="why"></span></div>
+        <p class="hint look-inside">Want to see what’s inside a joint? <a href="knee.html">Explore a real knee in 3D →</a></p>
         <p class="hint" id="figure-hint">Tap the ankle to send a signal. Small signals fade at the gate; strong ones travel up to the brain.</p>
       </div>
       <aside class="readout">
