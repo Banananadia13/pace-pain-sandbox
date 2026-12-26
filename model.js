@@ -50,14 +50,20 @@ const PRESETS=[
   {id:'sijout',site:'sij',t:5.0,v:{damage:1,load:3,touch:2,inflam:2,alarm:6,worst:8,stress:6,focus:8,understanding:3}},
   {id:'pgp',site:'sij',t:3.9,v:{damage:1,load:5,touch:3,inflam:3,alarm:5,worst:5,stress:6,focus:6,understanding:5}},
   {id:'sijstrong',site:'sij',t:0.8,v:{damage:1,load:5,touch:2,inflam:1,alarm:2,worst:1,stress:2,focus:3,understanding:9}},
+  {id:'backache',site:'lumbar',t:2.2,v:{damage:2,load:4,touch:2,inflam:2,alarm:3,worst:3,stress:3,focus:4,understanding:6}},
+  {id:'backscan',site:'lumbar',t:5.5,v:{damage:2,load:3,touch:2,inflam:2,alarm:5,worst:8,stress:6,focus:8,understanding:3}},
+  {id:'backlock',site:'lumbar',t:5.7,v:{damage:2,load:5,touch:3,inflam:6,alarm:5,worst:5,stress:5,focus:6,understanding:5}},
+  {id:'backbend',site:'lumbar',t:4.0,v:{damage:1,load:3,touch:2,inflam:1,alarm:7,worst:7,stress:5,focus:7,understanding:4}},
+  {id:'backleg',site:'lumbar',t:6.7,v:{damage:4,load:4,touch:3,inflam:5,alarm:5,worst:5,stress:5,focus:6,understanding:5}},
+  {id:'backstrong',site:'lumbar',t:1.1,v:{damage:2,load:5,touch:2,inflam:1,alarm:2,worst:1,stress:2,focus:3,understanding:9}},
   {id:'fear',t:2.8,v:{damage:0,load:1,touch:6,inflam:0,alarm:1,worst:10,stress:8,focus:9,understanding:5}}
 ];
-const PRESET_DAYS={hipache:400,hipscan:400,hipside:120,hipstrong:480,sijache:120,sijout:120,pgp:60,sijstrong:200,kneeoa:400,kneebone:400,kneeflare:400,kneestrong:480,shoulderache:120,shouldertear:120,frozen:150,shoulderstrong:200,doms:2,sprain1:0.5,sprainworst:0.5,sprain3:21,midgame:0.05,tendon:3,persistent:200,touch:300};
+const PRESET_DAYS={backache:400,backscan:400,backlock:3,backbend:400,backleg:21,backstrong:480,hipache:400,hipscan:400,hipside:120,hipstrong:480,sijache:120,sijout:120,pgp:60,sijstrong:200,kneeoa:400,kneebone:400,kneeflare:400,kneestrong:480,shoulderache:120,shouldertear:120,frozen:150,shoulderstrong:200,doms:2,sprain1:0.5,sprainworst:0.5,sprain3:21,midgame:0.05,tendon:3,persistent:200,touch:300};
 PRESETS.forEach(p=>{if(PRESET_DAYS[p.id]!=null)p.v.time=PRESET_DAYS[p.id];});
 
 const presetById=id=>PRESETS.find(p=>p.id===id);
-const SITES={ankle:{word:'ankle',Word:'Ankle'},knee:{word:'knee',Word:'Knee'},shoulder:{word:'shoulder',Word:'Shoulder'},hip:{word:'hip',Word:'Hip'},sij:{word:'pelvis',Word:'Pelvis'}};
-const SITE_DEFAULT={ankle:'sprain1',knee:'kneeoa',shoulder:'shoulderache',hip:'hipache',sij:'sijache'};
+const SITES={ankle:{word:'ankle',Word:'Ankle'},knee:{word:'knee',Word:'Knee'},shoulder:{word:'shoulder',Word:'Shoulder'},hip:{word:'hip',Word:'Hip'},sij:{word:'pelvis',Word:'Pelvis'},lumbar:{word:'low back',Word:'Low back'}};
+const SITE_DEFAULT={ankle:'sprain1',knee:'kneeoa',shoulder:'shoulderache',hip:'hipache',sij:'sijache',lumbar:'backache'};
 const siteOf=s=>(s&&SITES[s.site])?s.site:'ankle';
 const TISSUES={muscle:{label:'Muscle',days:32},bone:{label:'Bone',days:49},connective:{label:'Ligament, tendon, disc',days:456}};
 const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};

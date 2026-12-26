@@ -2,6 +2,7 @@
    [client, clinician] pairs follow the Client / Clinician switch. A plain string is shared by both. */
 (function(){
 'use strict';
+const HERE=/github\.io$|^localhost$|^127\./.test(location.hostname)?'':'https://banananadia13.github.io/pace-pain-sandbox/';
 const LAYERS={
  bone:{name:'Bones',color:'#E6D5B4',on:true,rough:.58},
  ctx:{name:['Lower spine','Lumbar spine'],color:'#C4C0B8',on:true,rough:.7},
@@ -28,14 +29,14 @@ const S={
  coccyx:['Coccyx (tailbone)','bone',['The small bone at the bottom of the spine.','Attachment for part of gluteus maximus, the pelvic floor and the sacrospinous ligament.']],
  spine:['Lower spine (T12 to L4)','ctx',['The bones where the psoas muscle starts.','T12 to L4. Psoas major arises from the vertebral bodies, discs and transverse processes.']],
  spined:['Lower spine discs','ctx',['Cushions between the bones of the lower spine.','Intervertebral discs T12/L1 to L4/L5.']],
- l5:['L5 vertebra','ctx',['The lowest back vertebra.','Joins the sacrum at L5/S1 and the pelvis through the iliolumbar ligaments.'],'The low back can refer pain to the buttock and hip.'],
+ l5:['L5 vertebra','ctx',['The lowest back vertebra.','Joins the sacrum at L5/S1 and the pelvis through the iliolumbar ligaments.'],`<p class="say">The low back can refer pain to the buttock and hip. Pain down the leg? <a href="${HERE}spine.html">See the low back page</a></p>`],
  fcart:['Femoral head cartilage','cart',['A smooth layer that lets the ball glide. Joint fluid feeds it as you move.','Hyaline cartilage over the head, except at the fovea. It has no nerves or blood vessels, and synovial fluid feeds it under cyclic load.']],
  acart:['Socket cartilage','cart',['Lines the hip socket in a horseshoe shape.','The lunate surface of the acetabulum. The fossa in the middle holds fat and the ligamentum teres.']],
  sicart_r:['SIJ cartilage (right)','cart',['Covers the joint surface between the sacrum and the pelvis.','Cartilage on the auricular surface. The sacral side is thicker than the iliac side.']],
  sicart_l:['SIJ cartilage (left)','cart',['Covers the joint surface between the sacrum and the pelvis.','Cartilage on the auricular surface. The sacral side is thicker than the iliac side.']],
  labrum:['Labrum','lab',['A ring of firm, rubbery tissue around the rim of the socket. It deepens the socket and helps seal in the joint fluid.','Fibrocartilage ring attached to the acetabular rim. It deepens the acetabulum and helps maintain the fluid seal.'],'<p class="know"><strong>Did you know?</strong> In a study of 55 hips, the labrum gave the socket about 28% more surface (<a href="https://pubmed.ncbi.nlm.nih.gov/11757858/" target="_blank" rel="noopener">Tan et al. 2001</a>). On MRI, 54% of people without hip pain have a labral tear (<a href="https://bjsm.bmj.com/content/52/9/581.full" target="_blank" rel="noopener">Heerey et al. 2018</a>).</p><p><strong>As the hip bends:</strong> the labrum stays fixed to the rim of the socket while the ball turns inside it. Near full bend, the neck of the thigh bone comes close to its front edge.</p>'],
  symph:['Pubic symphysis disc','disc',['Joins the pelvic bones at the front.','Fibrocartilage disc between the pubic bones, reinforced by the superior and inferior pubic ligaments.']],
- disc_l5s1:['L5/S1 disc','disc',['The cushion between the spine and the sacrum.','Intervertebral disc between L5 and S1. Nerve endings sit mainly in the outer annulus.']],
+ disc_l5s1:['L5/S1 disc','disc',['The cushion between the spine and the sacrum.','Intervertebral disc between L5 and S1. Nerve endings sit mainly in the outer annulus.'],`<p class="say">Pain down the leg? <a href="${HERE}spine.html">See the low back page</a></p>`],
  iliofem:['Iliofemoral ligament','lig',['A very strong ligament at the front of the hip. It tightens as the leg goes back.','Runs from the anterior inferior iliac spine to the intertrochanteric line. Limits extension and external rotation.']],
  pubofem:['Pubofemoral ligament','lig',['Supports the lower front of the hip.','Runs from the pubis to the lower capsule. Limits abduction and external rotation.']],
  ischiofem:['Ischiofemoral ligament','lig',['Supports the back of the hip.','Spirals from the ischium to the femoral neck. Limits internal rotation.']],
@@ -131,7 +132,7 @@ window.JOINT={
   lig:'Ligaments adapt slowly, over months, and need load built up gradually.',cap:'An irritated, tight capsule loosens gradually. Regular movement within comfort helps.',
   bur:'An irritated bursa usually calms within days to weeks when the load is right.',glut:MUSCLE,flex:MUSCLE,rot:MUSCLE,add:MUSCLE,ham:MUSCLE,back:MUSCLE,fas:'Fascia adapts slowly, over months, with regular load.'},
  sets:{
-  hip:{site:'hip',word:'hip',tab:'Hip joint',
+  hip:{site:'hip',word:'hip',tab:'Hip joint',lengths:true,
    show:new Set(['femur','ilium_r','ilium_l','sacrum','fcart','acart','labrum','iliofem','pubofem','ischiofem','ligteres','capsule','trochb','l5','disc_l5s1','spine','spined',...HIPMUS]),
    layerOn:{ctx:false,disc:false},mute:new Set(['l5','disc_l5s1','spine','trochb']),link:{flex:['ctx','disc'],ctx:['disc']},
    quick:[['joint','Just the joint',[],'front'],['labrum','Labrum',[],'socket','labrum'],['flex','Hip flexors',['flex'],'front'],['glut',['Glutes','Gluteals'],['glut'],'side'],['rot',['Deep hip muscles','Deep rotators'],['rot'],'back'],['add',['Inner thigh','Adductors'],['add'],'front'],['ham','Hamstrings',['ham'],'back'],['all','All muscles',['glut','flex','rot','add','ham'],'front']],

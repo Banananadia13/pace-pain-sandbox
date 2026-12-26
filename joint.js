@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const J=window.JOINT,SETS=J.sets||null,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const V='?v=7',LAYERS=J.layers,S=J.parts;
+const V='?v=8',LAYERS=J.layers,S=J.parts;
 let setKey=SETS?(SETS[location.hash.slice(1)]?location.hash.slice(1):Object.keys(SETS)[0]):'',A=SETS?Object.assign({},J,SETS[setKey]):J,M=0;
 const wordOf=()=>A.word||A.site,tx=v=>Array.isArray(v)?v[M]:v;
 /* listeners live on the document, so the panels can be redrawn */
@@ -18,9 +18,9 @@ const out=LIVE?' target="_blank" rel="noopener"':'';
 function store(k,v){try{if(v===undefined)return localStorage.getItem(J.store+k);localStorage.setItem(J.store+k,v);}catch(e){return null;}}
 
 /* ---------- page ---------- */
-let tab='parts',big=false;
+let tab='parts',big=false,opt=false;
 function drawPage(){const word=wordOf(),mv=A.move,O=id=>{const e=$('#'+id);return e?e.checked:id!=='optNerve'&&!(J.solid&&id==='optGhost');},ck=id=>O(id)?' checked':'';
-$('#stagebar').innerHTML=`<div class="mv-row${mv.big?' long':''}"><label for="flex">${mv.label}</label><input type="range" id="flex" min="${mv.min||0}" max="${mv.max}" value="${theta}" step="${mv.step||1}"${ready?'':' disabled'}><output id="flexo" for="flex">${deg(theta)}</output>${mv.big?`<button type="button" class="btn sm" id="big" aria-pressed="${big}">${mv.big}</button>`:''}</div>${mv.extra||''}
+$('#stagebar').innerHTML=`<div class="mv-row${mv.big||mv.toggle?' long':''}"><label for="flex">${mv.label}</label><input type="range" id="flex" min="${mv.min||0}" max="${mv.max}" value="${theta}" step="${mv.step||1}"${ready?'':' disabled'}><output id="flexo" for="flex">${deg(theta)}</output>${mv.big?`<button type="button" class="btn sm" id="big" aria-pressed="${big}">${mv.big}</button>`:''}${mv.toggle?`<button type="button" class="btn sm" id="opt" aria-pressed="${opt}">${mv.toggle}</button>`:''}</div>${mv.extra||''}
 <div class="seg dark full" role="group" aria-label="Camera views">${A.viewList.map(([k,l,a])=>`<button type="button" data-view="${k}" aria-label="${a}" title="${a}" aria-pressed="${k===view}">${l}</button>`).join('')}</div>`;
 if(SETS)$('#sets').innerHTML=Object.keys(SETS).map(k=>`<button type="button" data-set="${k}" aria-pressed="${k===setKey}">${SETS[k].tab}</button>`).join('');
 const p=`<div class="jhead"><div><small>Look inside</small><h2>${J.title||`The ${word} in 3D`}</h2></div>${J.clin?`<div class="mode" role="group" aria-label="Language"><button type="button" data-m="0" aria-pressed="${!M}">Client</button><button type="button" data-m="1" aria-pressed="${!!M}">Clinician</button></div>`:''}</div>
@@ -38,12 +38,16 @@ const p=`<div class="jhead"><div><small>Look inside</small><h2>${J.title||`The $
  <div class="acts"><a class="btn sm" id="toExplore" href="#"${out}>See it in Explore</a><a class="btn sm" href="${APP}#my-plan"${out}>What can I do?</a></div></div>`;
 $('#panel').innerHTML=p;
 const sc=A.scan,sw=A.scanWords;
-$('#more').innerHTML=`<div class="jgrid${sw?'':' one'}"><section class="card"><h3>${sc.t}</h3><p class="muted small">${sc.p}</p><div class="scan">${sc.rows.map(r=>`<div><div class="lab2"><span>${r[0]}${r[1]?` <small>${r[1]}</small>`:''}</span><span>${r[2]}%</span></div><div class="track"><div class="fill" style="width:${r[2]}%"></div></div></div>`).join('')}</div>${sc.ask?`<p class="nv n1 ask"><strong>${sc.ask}</strong></p>`:''}<p class="tiny">Source: ${sc.src}</p></section>
+$('#more').innerHTML=`<div class="jgrid${sw?'':' one'}"><section class="card"><h3>${sc.t}</h3><p class="muted small">${sc.p}</p>${sc.ages?`<div class="agebar"><div class="lab2"><label for="age">Age</label><output id="ageo"></output></div><input type="range" id="age" min="0" max="${sc.ages.length-1}" step="1" value="${age==null?sc.start:age}"></div><div class="scan" id="agerows" aria-live="polite"></div><p class="tiny" id="agenote"></p>`:`<div class="scan">${sc.rows.map(r=>`<div><div class="lab2"><span>${r[0]}${r[1]?` <small>${r[1]}</small>`:''}</span><span>${r[2]}%</span></div><div class="track"><div class="fill" style="width:${r[2]}%"></div></div></div>`).join('')}</div>`}${sc.ask?`<p class="nv n1 ask"><strong>${sc.ask}</strong></p>`:''}<p class="tiny">Source: ${sc.src}</p></section>
 ${sw?`<section class="card"><h3>Scan words, in plain English</h3><div class="folds">${sw.map(w=>`<details class="fold"><summary>${w[0]}</summary><p>${w[1]}</p></details>`).join('')}</div></section>`:''}
 <section class="card wide"><h3>Things you might hear</h3><p class="muted small">Words can press the accelerator. Swap them for something closer to the evidence.</p><ul class="hear" id="kdims"></ul></section>
-${J.flags?`<section class="card wide flags"><h3>${tx(['See your doctor if','Signs that need medical review'])}</h3><ul>${J.flags.map(f=>`<li>${f[0]?`<strong>${f[0]}:</strong> `:''}${f[1]}.${M?` <span class="muted">${f[2]}.</span>`:''}</li>`).join('')}</ul><p class="tiny">These need a medical check, not a different exercise.</p></section>`:''}</div>`;
-setTab(tab);renderWords();renderPain();renderPart();}
-const deg=v=>(A.move.step?v.toFixed(1):Math.round(v))+'°',hint=()=>`${A.move.adds} Tap any part to send a signal from it.`;
+${J.flags?`<section class="card wide flags" id="flags"><h3>${tx(['See your doctor if','Signs that need medical review'])}</h3><ul>${J.flags.map(f=>`<li>${f[0]?`<strong>${f[0]}:</strong> `:''}${f[1]}.${M?` <span class="muted">${f[2]}.</span>`:''}</li>`).join('')}</ul><p class="tiny">These need a medical check, not a different exercise.</p></section>`:''}</div>`;
+drawAges();setTab(tab);renderWords();renderPain();renderPart();}
+const deg=v=>A.move.format?A.move.format(v):(A.move.step?v.toFixed(1):Math.round(v))+'°',hint=()=>`${A.move.adds} Tap any part to send a signal from it.`;
+let age=null;
+function drawAges(){const sc=A.scan;if(!sc.ages)return;const i=+$('#age').value;age=i;$('#ageo').textContent=sc.ages[i];
+ $('#agerows').innerHTML=sc.rows.map(r=>{const x=r[2][i];return `<div><div class="lab2"><span>${tx(r[0])}</span><span>${x==null?'<small>not enough data</small>':x+'%'}</span></div><div class="track"><div class="fill" style="width:${x||0}%"></div></div></div>`;}).join('');$('#agenote').textContent=sc.ages[i]>=70?'Based on small numbers.':'';}
+on('#age','input',drawAges);
 let quick=A.quick?A.quick[0][0]:'',ready=false,view=A.viewList[0][0];
 const press=(sel,key,v)=>$$(sel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===v)));
 function setTab(t){tab=t;press('#jtabs button','p',t);$('#p-parts').hidden=t!=='parts';$('#p-pain').hidden=t!=='pain';$('#live').hidden=t!=='pain';if(t==='pain')$('#hint').hidden=true;}
@@ -79,21 +83,21 @@ function fireLevel(m){const sc=clamp(0.5*m.P/10+0.3*(m.th+1)/2+0.2*m.alarm/10,0,
 
 /* ---------- saved state, shared with the app ---------- */
 const states={};
-function stateFor(a){if(states[a.site])return states[a.site];const o=Object.assign({presetId:a.stories[0].id,site:a.site},a.stories[0].v,{time:a.stories[0].time||400});
- try{const q=JSON.parse(localStorage.getItem('pace-pain-state')||'null');if(q&&q.site===a.site){for(const k in q)if(q[k]!=null)o[k]=q[k];o.presetId=q.presetId;}}catch(e){}return states[a.site]=o;}
+function stateFor(a){const key=setKey+a.site;if(states[key])return states[key];const o=Object.assign({presetId:a.stories[0].id,site:a.site},a.stories[0].v,{time:a.stories[0].time||400});
+ try{const q=JSON.parse(localStorage.getItem('pace-pain-state')||'null');const twin=SETS&&Object.keys(SETS).filter(k=>SETS[k].site===a.site),mine=q&&(a.stories.some(s=>s.id===q.presetId)||(!q.presetId&&(!twin||twin[0]===setKey)));if(q&&q.site===a.site&&mine){for(const k in q)if(q[k]!=null)o[k]=q[k];o.presetId=q.presetId;}}catch(e){}return states[key]=o;}
 let PS=stateFor(A);
 function savePS(){try{localStorage.setItem('pace-pain-state',JSON.stringify(PS));}catch(e){}}
 function chipCounts(){const st=readStore(),ty={};(st.custom||[]).forEach(c=>ty[c.id]=c.type);let d=0,s=0;
   (st.chips||[]).forEach(id=>{const t=ty[id]||(id.indexOf('d:')===0?'dim':'sim');if(t==='dim')d++;else s++;});return {d,s};}
 /* A story starts from its own values. Saved plan choices count only when switched on, as in Explore. */
 let theta=0,usePlan=false,PM;
-function curState(){const c=usePlan?chipCounts():{d:0,s:0};return Object.assign({},PS,{load:Math.min(10,PS.load+Math.max(0,theta)/A.move.max*(A.move.load==null?3:A.move.load)),dims:c.d,sims:c.s});}
+function curState(){const c=usePlan?chipCounts():{d:0,s:0};return Object.assign({},PS,{load:Math.min(10,PS.load+Math.max(0,theta)/A.move.max*(A.move.load==null?3:A.move.load)),dims:c.d,sims:c.s},A.move.effect?A.move.effect(theta,PS):null);}
 const fmt=v=>{const t=v.toFixed(1);return t.endsWith('.0')?t.slice(0,-2):t;};
 function renderPain(){PM=painModel(curState());const m=PM,n=Math.min(10,m.N);
   $('#bN').style.width=n*10+'%';$('#vN').textContent=fmt(n);$('#bP').style.width=m.P*10+'%';$('#vP').textContent=fmt(m.P);
   $('#live').innerHTML=`<span>Signals <b>${fmt(n)}</b></span><span>Pain <b>${fmt(m.P)}</b></span>`;
   const f=fireLevel(m);$('#fname').textContent=tx(FIRE[f]);$('#fbar').innerHTML=FIRE.map((x,i)=>`<u class="${i<=f?'l'+f:''}"></u>`).join('');
-  const p=A.stories.find(x=>x.id===PS.presetId);$('#kstory').textContent=p?tx(p.story):'Your own settings. Pick a story to load one.';
+  const p=A.stories.find(x=>x.id===PS.presetId);$('#kstory').textContent=p?tx(p.story):'Your own settings. Pick a story to load one.';if(p&&p.flags)$('#kstory').insertAdjacentHTML('beforeend',' <button type="button" class="link inline" data-flags>Check the signs that need a doctor</button>');
   press('#kscn button','k',PS.presetId);
   A.sliders.forEach(([k])=>{const i=$('#ks-'+k);if(+i.value!==PS[k])i.value=PS[k];$('#ko-'+k).textContent=PS[k];});
   const c=chipCounts();$('#planrow').hidden=!(c.d+c.s);$('#useplan').checked=usePlan;
@@ -119,12 +123,12 @@ on('[data-m]','click',e=>{M=+e.target.closest('[data-m]').dataset.m;const st=rea
 let redraw=null,showLengths=()=>{};
 const swatch=(lay,id)=>`<span class="sw" style="background:${J.tint[id]||LAYERS[lay].color}"></span>`;
 function renderPart(){const el=$('#part'),q=A.quick&&A.quick.find(x=>x[0]===quick);
- if(!selected&&q&&q[2].length){const ks=q[2],ids=Object.keys(S).filter(i=>ks.includes(S[i][1])&&A.show.has(i));
-  el.innerHTML=`<h3>${tx(q[1])}</h3>${ks.length===1?`<p>${tx(LAYERS[ks[0]].about)}</p>`:''}<p class="small muted">Tap a muscle here or on the model to read about it.</p><div class="chips">${ids.map(i=>`<button type="button" class="chip" data-pick="${i}">${S[i][0]}${setKey==='hip'?` <small data-len="${i}"></small>`:''}</button>`).join('')}</div>`;showLengths();return;}
+ if(!selected&&q&&q[2].length){const ks=q[2],ids=Object.keys(S).filter(i=>ks.includes(S[i][1])&&A.show.has(i)&&!(J.quiet&&J.quiet.has(i)));
+  el.innerHTML=`<h3>${tx(q[1])}</h3>${ks.length===1?`<p>${tx(LAYERS[ks[0]].about)}</p>`:''}<p class="small muted">Tap a muscle here or on the model to read about it.</p><div class="chips">${ids.map(i=>`<button type="button" class="chip" data-pick="${i}">${S[i][0]}${A.lengths?` <small data-len="${i}"></small>`:''}</button>`).join('')}</div>`;showLengths();return;}
  if(!selected){el.innerHTML=`<h3>${tx(A.intro.t)}</h3><p>${tx(A.intro.p)}</p><p class="say">${tx(A.intro.q)}</p>`;return;}
  const u=selected.userData,s=S[u.id],inn=J.nerves(u),P=`<b id="pnow">${fmt(PM.P)}</b>/10`;
- const nerve=inn===0?'<strong>No nerves.</strong> Cartilage can’t send a danger signal itself.':inn<1?`<strong>${J.partNerve}</strong> A signal was sent from the outer edge. Pain right now: about ${P}.`:`<strong>Has nerves.</strong> Tapping sent a danger signal. How much it hurts depends on the settings under “The pain”: right now about ${P}.`;
- el.innerHTML=`<button type="button" class="xbtn" id="desel" aria-label="Clear selection">×</button><p class="ly">${swatch(u.layer,u.id)}${tx(LAYERS[u.layer].name)}</p><h3>${s[0]}</h3>${u.len&&setKey==='hip'&&!['lig','cap','lab'].includes(u.layer)?`<p class="small muted">Right now: <span data-len="${u.id}"></span> compared with standing (model estimate)</p>`:''}<p>${tx(s[2])}</p><p class="nv n${inn?1:0}">${nerve}</p>${s[3]?(s[3][0]==='<'?s[3].replace('class="oa"','class="say"'):`<p class="say">${s[3]}</p>`):''}<p class="ad"><strong>How it adapts:</strong> ${J.adapt[u.layer]||''} <a href="${APP}#healing"${out}>Healing over time</a></p><div class="acts"><button type="button" class="btn sm" id="iso" aria-pressed="${isolate}">${isolate?'Show everything':'Isolate'}</button><button type="button" class="btn sm" id="hide">Hide this</button></div>`;showLengths();}
+ const nerve=inn===0?'<strong>No nerves.</strong> '+(J.noNerve?J.noNerve(u):'Cartilage can’t send a danger signal itself.'):J.isNerve&&J.isNerve(u)?`<strong>This is a nerve.</strong> It carries signals to and from your legs. Pain right now: about ${P}.`:inn<1?`<strong>${J.partNerve}</strong> A signal was sent from the outer edge. Pain right now: about ${P}.`:`<strong>Has nerves.</strong> Tapping sent a danger signal. How much it hurts depends on the settings under “The pain”: right now about ${P}.`;
+ el.innerHTML=`<button type="button" class="xbtn" id="desel" aria-label="Clear selection">×</button><p class="ly">${swatch(u.layer,u.id)}${tx(LAYERS[u.layer].name)}</p><h3>${s[0]}</h3>${u.len&&A.lengths&&!['lig','cap','lab'].includes(u.layer)?`<p class="small muted">Right now: <span data-len="${u.id}"></span> compared with standing (model estimate)</p>`:''}<p>${tx(s[2])}</p><p class="nv n${inn?1:0}">${nerve}</p>${s[3]?(s[3][0]==='<'?s[3].replace('class="oa"','class="say"'):`<p class="say">${s[3]}</p>`):''}<p class="ad"><strong>How it adapts:</strong> ${J.adapt[u.layer]||''} <a href="${APP}#healing"${out}>Healing over time</a></p><div class="acts"><button type="button" class="btn sm" id="iso" aria-pressed="${isolate}">${isolate?'Show everything':'Isolate'}</button><button type="button" class="btn sm" id="hide">Hide this</button></div>`;showLengths();}
 drawPage();
 
 /* ---------- load the 3D parts after the page is up ---------- */
@@ -162,24 +166,32 @@ if(R.ready)R.ready();
 $('#load').hidden=true;ready=true;$('#flex').disabled=false;
 
 /* ---------- movement ---------- */
-function pose(m){const u=m.userData,k=setKey+(big?theta*10:theta);if(u.at===k)return false;u.at=k;R.apply(big?theta*10:theta,setKey,m);return true;}
+function pose(m){const u=m.userData,k=setKey+(opt?'o':'')+(big?theta*10:theta);if(u.at===k)return false;u.at=k;R.apply(big?theta*10:theta,setKey,m,opt);return true;}
 /* With each on, only the parts on show are reshaped, and the rest catch up when they appear. */
 function move(d){theta=d;if(!J.each)R.apply(big?d*10:d,setKey);
  for(const m of meshes)if(m.userData.moving&&(!J.each||(m.visible&&pose(m)))){const g=m.geometry;g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();g.boundingBox=null;}
- $('#flexo').textContent=deg(d);tones();dirty=true;labelsDirty=true;clearTimeout(settle);settle=setTimeout(()=>{labelsDirty='force';},240);renderPain();}
-let settle=0;
+ $('#flexo').textContent=deg(d);keepUp();if(A.move.over){const t=$('#bigtag');t.textContent=A.move.over;t.hidden=!(theta>0);if(theta>0)$('#hint').hidden=true;}tones();dirty=true;labelsDirty=true;clearTimeout(settle);settle=setTimeout(()=>{labelsDirty='force';},240);renderPain();}
+let settle=0,shift=[0,0,0];
+/* keep a big movement in the middle of the picture */
+const followed=()=>A.follow?A.follow(theta,view,opt):[0,0,0];
+function keepUp(){if(!A.follow&&!shift.some(x=>x))return;const f=followed(),d=f.map((x,i)=>x-shift[i]);shift=f;const w=new THREE.Vector3(...d);camera.position.add(w);controls.target.add(w);if(anim){anim.p1.add(w);anim.q1.add(w);anim.p0.add(w);anim.q0.add(w);}}
+on('#opt','click',()=>{opt=!opt;$('#opt').setAttribute('aria-pressed',opt);move(theta);});
+on('[data-flags]','click',()=>$('#flags').scrollIntoView({behavior:reduced?'auto':'smooth'}));
 /* muscles deepen in colour as they shorten and go paler as they lengthen */
 const DEEP=new THREE.Color('#B3121C').convertSRGBToLinear(),PALE=new THREE.Color('#F3D9CF').convertSRGBToLinear();
-const isMuscle=u=>!!u.len&&!['lig','cap','lab'].includes(u.layer),lengthOf=m=>isMuscle(m.userData)&&setKey==='hip'?m.userData.len(theta)-1:0;
+const isMuscle=u=>!!u.len&&!['lig','cap','lab'].includes(u.layer),lengthOf=m=>isMuscle(m.userData)&&A.lengths?m.userData.len(theta)-1:0;
 function toned(m){if(!isMuscle(m.userData)||nerve)return;const x=clamp(lengthOf(m)*1.7,-.62,.5);m.material.color.lerp(x<0?DEEP:PALE,Math.abs(x));}
-function tones(){if(!J.each)return;for(const m of meshes)if(m.visible&&m!==selected&&!nerve&&isMuscle(m.userData)){m.material.color.copy(m.userData.col);toned(m);}
+const TINT=new THREE.Color();
+function looked(m){const l=J.look&&!nerve&&J.look(m.userData,theta,setKey);if(l)m.material.color.lerp(TINT.set(l[0]).convertSRGBToLinear(),l[1]);return !!l;}
+function tones(){if(!J.each)return;if(J.look)for(const m of meshes)if(m.visible&&m!==selected&&J.look(m.userData,theta,setKey)){m.material.color.copy(m.userData.col);nerveColour(m);looked(m);}
+ for(const m of meshes)if(m.visible&&m!==selected&&!nerve&&isMuscle(m.userData)){m.material.color.copy(m.userData.col);toned(m);}
  $$('[data-len]').forEach(e=>{const x=lengthOf(byId[e.dataset.len]),p=Math.round(Math.abs(x)*100);e.className='len '+(p<3?'':x<0?'short':'long');const w=x<0?'shorter':'longer';e.textContent=p<3?'same length':M&&p<=60?p+'% '+w:p<12?'a little '+w:p<30?w:'much '+w;});}
 on('#flex','input',e=>move(+e.target.value));
 function setBig(v){big=v;const b=$('#big'),t=$('#bigtag');if(b)b.setAttribute('aria-pressed',v);if(t){t.hidden=!v;t.textContent=A.move.tag||'';}$('#hint').hidden=$('#hint').hidden||v;}
 on('#big','click',()=>{setBig(!big);if(big&&!theta){$('#flex').value=A.move.max;theta=A.move.max;}move(theta);});
 /* hip joint or pelvis: parts, slider, stories and panels change together */
 on('[data-set]','click',e=>{const k=e.target.closest('[data-set]').dataset.set;if(k!==setKey)useSet(k);});
-function useSet(k){move(0);setBig(false);selected=null;isolate=false;hovered=null;setKey=k;A=Object.assign({},J,SETS[k]);PS=stateFor(A);view=A.viewList[0][0];quick=A.quick?A.quick[0][0]:'';loadLayers();drawPage();savePS();setView(view);try{history.replaceState(null,'','#'+k);}catch(e){}}
+function useSet(k){move(0);setBig(false);opt=false;selected=null;isolate=false;hovered=null;setKey=k;A=Object.assign({},J,SETS[k]);PS=stateFor(A);view=A.viewList[0][0];quick=A.quick?A.quick[0][0]:'';loadLayers();drawPage();savePS();setView(view);try{history.replaceState(null,'','#'+k);}catch(e){}}
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(SETS&&SETS[k]&&k!==setKey)useSet(k);});
 redraw=()=>refresh();showLengths=()=>tones();
 
@@ -191,12 +203,12 @@ function turnOn(k){layerOn[k]=true;((A.link||{})[k]||[]).forEach(j=>{layerOn[j]=
 loadLayers();
 const hiddenIds=new Set(),openLists=new Set();let override=null,hovered=null;
 const visibleMesh=m=>{const u=m.userData;return !(A.show&&!A.show.has(u.id))&&!(override&&override.has(u.id))&&layerOn[u.layer]&&!hiddenIds.has(u.id);};
-const inSet=m=>!A.show||A.show.has(m.userData.id);
+const inSet=m=>(!A.show||A.show.has(m.userData.id))&&!(J.quiet&&J.quiet.has(m.userData.id))&&!(override&&override.has(m.userData.id)&&J.quiet);
 const isGhost=m=>ghostOn()&&!!LAYERS[m.userData.layer].ghost&&m!==selected;
 const SEL=new THREE.Color('#D8FF6A'),SELL=SEL.clone().convertSRGBToLinear(),HOV=new THREE.Color('#ffffff');
 function refresh(){for(const m of meshes){const u=m.userData,mat=m.material;m.visible=visibleMesh(m);if(J.each&&m.visible&&pose(m)){const g=m.geometry;g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();}
   let op=1;if(isGhost(m))op=LAYERS[u.layer].ghost;if(isolate&&selected&&m!==selected)op=Math.min(op,.12);
-  mat.transparent=op<1;mat.opacity=op;mat.depthWrite=op>=.6;mat.color.copy(u.col);nerveColour(m);if(J.each)toned(m);
+  mat.transparent=op<1;mat.opacity=op;mat.depthWrite=op>=.6;mat.color.copy(u.col);nerveColour(m);if(J.each){toned(m);looked(m);}
   if(m===selected){mat.color.lerp(SELL,.6);mat.emissive.copy(SEL);mat.emissiveIntensity=.1;}
   else if(m===hovered){mat.emissive.copy(HOV);mat.emissiveIntensity=.14;}else mat.emissiveIntensity=0;}
  dirty=true;labelsDirty=true;renderLayers();}
@@ -226,7 +238,7 @@ on('#optGhost','change',()=>refresh());on('#optLabels','change',()=>{labelsDirty
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 function pickHit(cx,cy){const r=cv.getBoundingClientRect();ptr.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
- const hits=ray.intersectObjects(meshes.filter(m=>m.visible&&!(isolate&&selected&&m!==selected)),false);return hits.find(h=>!isGhost(h.object))||hits[0]||null;}
+ const hits=ray.intersectObjects(meshes.filter(m=>m.visible&&!(isolate&&selected&&m!==selected)),false);const seen=renderer.clippingPlanes.length?hits.filter(h=>renderer.clippingPlanes[0].distanceToPoint(h.point)>=0):hits;return seen.find(h=>!isGhost(h.object))||seen[0]||null;}
 let down=null,hovQ=null;
 cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};$('#hint').hidden=true;});
 cv.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(d<6){const h=pickHit(e.clientX,e.clientY);tapped(h?h.object:null,h&&h.point);}});
@@ -236,9 +248,10 @@ cv.addEventListener('pointerleave',()=>{hovQ=null;if(hovered){hovered=null;refre
 /* ---------- views ---------- */
 let anim=null;
 function fitDist(v){const t=Math.tan(15*Math.PI/180),asp=Math.max(.3,stage.clientWidth/Math.max(1,stage.clientHeight)),[H,W]=A.fit(v,layerOn);return Math.min(J.zoom[1],Math.max(H/(2*t),W/(2*t*asp)));}
-function goal(v){const q=new THREE.Vector3(...A.target(v,layerOn));return [q.clone().add(new THREE.Vector3(...A.views[v]).normalize().multiplyScalar(fitDist(v))),q];}
+function goal(v){const q=new THREE.Vector3(...A.target(v,layerOn));shift=followed();q.add(new THREE.Vector3(...shift));return [q.clone().add(new THREE.Vector3(...A.views[v]).normalize().multiplyScalar(fitDist(v))),q];}
 function fly(p,q){if(reduced){camera.position.copy(p);controls.target.copy(q);controls.update();}else anim={t0:performance.now(),p0:camera.position.clone(),q0:controls.target.clone(),p1:p,q1:q};}
-function setView(v){view=v;press('[data-view]','view',v);override=A.hide[v]||null;if(A.flatten.includes(v)&&theta>0){$('#flex').value=0;move(0);}
+function setClip(){const c=A.clip&&A.clip[view];renderer.clippingPlanes=c?[new THREE.Plane(new THREE.Vector3(...c[0]).normalize(),c[1])]:[];}
+function setView(v){view=v;setClip();press('[data-view]','view',v);override=A.hide[v]||null;if(A.flatten.includes(v)&&theta>0){$('#flex').value=0;move(0);}
  fly(...goal(v));if(selected&&!visibleMesh(selected)){selected=null;isolate=false;renderPart();}refresh();}
 on('#stagebar','click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
 $('#zoom').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const q=controls.target,d=camera.position.clone().sub(q);d.setLength(clamp(d.length()*(b.dataset.z==='1'?.78:1.28),J.zoom[0],J.zoom[1]));fly(q.clone().add(d),q.clone());});
@@ -271,21 +284,21 @@ function nerveColour(m){const u=m.userData,mat=m.material;
  if(u.rim){if(nerve){if(!u.vc){const C=new Float32Array(u.n*3),hot=u.col.clone().lerp(AMB,.6);for(let i=0;i<u.n;i++){const c=u.rim[i]>.68?hot:GRY;C[3*i]=c.r;C[3*i+1]=c.g;C[3*i+2]=c.b;}m.geometry.setAttribute('color',new THREE.BufferAttribute(C,3));u.vc=true;}
    if(!mat.vertexColors){mat.vertexColors=true;mat.needsUpdate=true;}mat.color.set(0xffffff);}
   else if(mat.vertexColors){mat.vertexColors=false;mat.needsUpdate=true;}return;}
- if(!nerve)return;if(u.layer==='cart')mat.color.copy(GRY);else mat.color.lerp(AMB,solidLayer(u.layer)?.22:(u.layer==='lab'||u.layer==='disc')?.35:.55);}
+ if(!nerve)return;if(J.nerves(u)===0)mat.color.copy(GRY);else mat.color.lerp(AMB,solidLayer(u.layer)?.22:(u.layer==='lab'||u.layer==='disc')?.35:.55);}
 on('#optNerve','change',e=>{nerve=e.target.checked;$('#nlegend').hidden=!nerve;refresh();});
 const pulses=[],pulseGeo=new THREE.SphereGeometry(1,12,8),TOPC=new THREE.Vector3(...J.spine);let flash=0,tPrev=0;
-function sendSignal(m,pt){if(!J.nerves(m.userData))return;const n=Math.round(3+Math.min(6,PM.N*PM.S*.8)),r=.22+.05*Math.min(6,PM.N*PM.S);
+function sendSignal(m,pt){if(!J.nerves(m.userData))return;const top=A.spineAt?new THREE.Vector3(...A.spineAt(theta,opt)):TOPC,n=Math.round(3+Math.min(6,PM.N*PM.S*.8)),r=.22+.05*Math.min(6,PM.N*PM.S);
  for(let i=0;i<n;i++){const s=new THREE.Mesh(pulseGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(AMBER),transparent:true,opacity:0,depthTest:false,depthWrite:false}));s.scale.setScalar(r);s.renderOrder=30;scene.add(s);
-  pulses.push({s,a:pt.clone(),c:new THREE.Vector3((pt.x+TOPC.x)/2,(pt.y+TOPC.y)/2,Math.min(pt.z,TOPC.z)-2.5),t:-i*.12,dur:1.25});}
+  pulses.push({s,top,a:pt.clone(),c:new THREE.Vector3((pt.x+top.x)/2,(pt.y+top.y)/2,Math.min(pt.z,top.z)-(A.spineAt?.4:2.5)),t:-i*.12,dur:1.25});}
  flash=1.6+n*.12;}
 function stepPain(now){const dt=Math.min(.05,(now-(tPrev||now))/1000);tPrev=now;let busy=false;
  for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=dt;const k=clamp(p.t/p.dur,0,1),q=1-k,a=p.a,c=p.c;
-  p.s.position.set(q*q*a.x+2*q*k*c.x+k*k*TOPC.x,q*q*a.y+2*q*k*c.y+k*k*TOPC.y,q*q*a.z+2*q*k*c.z+k*k*TOPC.z);
+  p.s.position.set(q*q*a.x+2*q*k*c.x+k*k*p.top.x,q*q*a.y+2*q*k*c.y+k*k*p.top.y,q*q*a.z+2*q*k*c.z+k*k*p.top.z);
   p.s.material.opacity=p.t<0?0:Math.min(1,k*8)*(1-Math.max(0,k-.85)/.15);
   if(p.t>=p.dur){scene.remove(p.s);p.s.material.dispose();pulses.splice(i,1);}busy=true;}
  if(flash>0){flash-=dt;const on=flash>0&&flash<1.2;$('#kout').classList.toggle('flash',on);$('#live').classList.toggle('flash',on);}
  if(nerve&&!reduced){const a=PS.alarm/10,I=(.04+.22*a)*(.5+.5*Math.sin(now/1000*(2+5*a)));
-  for(const m of meshes){const l=m.userData.layer;if(m===selected||m===hovered||l==='cart')continue;m.material.emissive.copy(AMB);m.material.emissiveIntensity=I*(solidLayer(l)?.5:1);}busy=true;}
+  for(const m of meshes){const l=m.userData.layer;if(m===selected||m===hovered||J.nerves(m.userData)===0)continue;m.material.emissive.copy(AMB);m.material.emissiveIntensity=I*(solidLayer(l)?.5:1);}busy=true;}
  return busy;}
 
 /* ---------- loop ---------- */
@@ -304,7 +317,7 @@ function frame(now){
  if(labelsDirty){updateLabels(labelsDirty==='force');labelsDirty=false;}
  requestAnimationFrame(frame);}
 {const v=view,[p,q]=goal(v);override=A.hide[v]||null;camera.position.copy(p);controls.target.copy(q);controls.update();}
-refresh();renderPart();requestAnimationFrame(frame);
+setClip();if(J.each)move(theta);refresh();renderPart();requestAnimationFrame(frame);
 window.__joint={move:d=>{$('#flex').value=d;move(d);},set:useSet,big:v=>{setBig(v);move(theta);},setView:v=>{setView(v);if(anim)anim.t0=-1e9;},tap:id=>{const m=byId[id];tapped(m,new THREE.Vector3().fromArray(m.geometry.attributes.position.array,0));},layer:(k,v)=>{layerOn[k]=v;refresh();},ids:()=>meshes.map(m=>m.userData.id),tab:setTab,gap:R.gap,
  check:()=>meshes.map(m=>{const P=m.geometry.attributes.position.array;let s=0;for(let i=0;i<P.length;i++)s+=P[i]*((i%7)+1);return s;})};
 }
