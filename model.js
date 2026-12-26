@@ -165,6 +165,10 @@ function tenPain(t,only1){let p=TEN_BASE;(only1?[0]:tenSessions()).forEach((s,i)
 const tenB=t=>tenSessions().reduce((a,s)=>a+TEN.B(t-s,tenM()),0);
 const tenS=t=>tenSessions().reduce((a,s)=>a+TEN.S(t-s),0);
 function tenCum(t,only1){let c=0;const ss=only1?[0]:tenSessions();for(let x=0.5;x<=t;x+=0.5)c+=ss.reduce((a,s)=>a+TEN.S(x-s)-TEN.B(x-s,tenM()),0)*0.5;return c;}
+/* what the 3D tendon shows at each hour: 0 to 1 for each part of the picture. Shapes are illustrative, timing follows the curves above */
+function tenLife(t){const ss=tenSessions().filter(s=>s<=t),dt=t-ss[ss.length-1],loading=dt<1,much=tenDose==='much';
+  const react=Math.min(1,ss.reduce((a,s,i)=>{const x=(t-s)/30;return a+(much?.95*(i?tenStack(s):1):.12)*x*Math.exp(1-x);},0));
+  return {loading,react,build:clamp(tenS(t)/.95,0,1),brk:clamp(tenB(t)/1.7,0,1),signal:loading?1:.12+.55*Math.exp(-dt/16)+.25*react,nerve:clamp((tenPain(t)-1)/6,0,1)};}
 const TEN_PHASES=[{a:0,b:1},{a:1,b:12},{a:12,b:30},{a:30,b:72},{a:72,b:999}];
 function tenPhase(t){const ss=tenSessions().filter(s=>s<=t),last=ss[ss.length-1],dt=t-last;return TEN_PHASES.find(p=>dt>=p.a&&dt<p.b)||TEN_PHASES[TEN_PHASES.length-1];}
 function tenChecks(){let during=0,after=0;for(let t=0;t<=1;t+=0.1)during=Math.max(during,tenPain(t,true));for(let t=1;t<=12;t+=0.5)after=Math.max(after,tenPain(t,true));

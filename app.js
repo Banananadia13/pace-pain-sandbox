@@ -86,11 +86,12 @@ const needle=sel=>{const n=$(sel+' .needle');return d=>n.style.transform=`rotate
 const mEx=makeMeters($('#m-ex')),mHeal=makeMeters($('#m-heal')),mPlan=makeMeters($('#m-plan'),['pain']),mDoms=makeMeters($('#m-doms')),mTen=makeMeters($('#m-ten'),['pain']),mTour=makeMeters($('#m-tour'));
 const S0=()=>state,tap=()=>figs[view].poke();
 const figs={body:new Stage($('#s-body'),'body',S0,{onStep:needle('#dial'),onTap:tap}),tissue:new Stage($('#s-tissue'),'tissue',S0,{onTap:tap}),gate:new Stage($('#s-gate'),'gate',S0,{onTap:tap})};
+const figT=new Stage($('#s-tendon'),'tendon',S0,{zoom:1.08});
 const heroState={dims:NONE,sims:NONE,ex:0};applyPreset(heroState,'sprain1');const ts={dims:NONE,sims:NONE,ex:0};applyPreset(ts,'everyday');const TS=()=>ts;
 const tfigs={body:new Stage($('#ts-body'),'body',TS,{only:1,onStep:needle('#tdial')}),tissue:new Stage($('#ts-tissue'),'tissue',TS,{only:1}),gate:new Stage($('#ts-gate'),'gate',TS,{only:1})};
 const cmp=[{dims:NONE,sims:NONE},{dims:NONE,sims:NONE}];applyPreset(cmp[0],'sprain1');applyPreset(cmp[1],'midgame');
 const cmpUI=[0,1].map(i=>{const h=$('#cmp-'+i);h.innerHTML=`<label class="csel"><span></span><select aria-label="Story ${i?'B':'A'}"></select></label><div class="fg"></div><div class="meters"></div><p class="cmp-story"></p><p class="muted small cmp-why"></p>`;h.querySelector('select').addEventListener('change',e=>{applyPreset(cmp[i],e.target.value);refresh();});return {h,m:makeMeters(h.querySelector('.meters')),s:new Stage(h.querySelector('.fg'),'body',()=>cmp[i],{compact:1})};});
-const scenes=[...Object.values(figs),...Object.values(tfigs),...cmpUI.map(u=>u.s),new Stage($('#start-scene'),'body',()=>heroState,{compact:1}),new Stage($('#s-muscle'),'muscle',S0,{compact:1,zoom:1.1})];
+const scenes=[...Object.values(figs),...Object.values(tfigs),...cmpUI.map(u=>u.s),new Stage($('#start-scene'),'body',()=>heroState,{compact:1}),new Stage($('#s-muscle'),'muscle',S0,{compact:1,zoom:1.1}),figT];
 let view='body';
 function setView(v){view=v;Object.keys(figs).forEach(k=>$('#s-'+k).hidden=k!==v);$('#dial').hidden=v!=='body';press('#views button','v',v);$('#live').dataset.v=v;closeInfo();}
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v);});
@@ -159,13 +160,22 @@ $('#d-stages').addEventListener('click',e=>{const b=e.target.closest('[data-s]')
 $('#d-time').addEventListener('input',e=>{domsT=+e.target.value;renderDoms();});
 $('#h-body').addEventListener('click',()=>{const h=healState();story('sprain1');Object.assign(state,vals(h));edited();healAt=fmtTime(hs.time)+(hs.path==='persistent'?(M?' of persistent pain':', persistent pain'):' after an injury');go('explore');setView('body');});
 $('#d-body').addEventListener('click',()=>{story('doms');Object.assign(state,domsInputs(domsT));state.time=domsT/24;edited();domsAt=domsT;go('explore');setView('tissue');});
-function renderTendon(){const t=tenT;$('#t-time').value=t;$('#t-out').textContent=t<24?`${t} h`:`${t} h (day ${Math.floor(t/24)+1})`;press('#t-dose button','dose',tenDose);press('#t-again button','again',tenAgain);mTen.set(0,tenPain(t));
+/* tendon close-up */
+const ECO=['tcell','tfib','tbund','twater','tsheath','tves','tnerve','tnew','tenz'],ECOIMG={tcell:'cell',tfib:'fibre',tbund:'bundle',twater:'water',tsheath:'sheath',tves:'vessel',tnerve:'nerve',tnew:'newcol',tenz:'enzyme'};
+let tenPart=null,tenRun=0;
+function tenInfo(p){tenPart=tenPart===p?null:p;const I=$('#t-info');I.hidden=!tenPart;figT.highlight(tenPart);if(tenPart){const P=PARTS[tenPart];I.innerHTML=`<h3>${pick(P.t)}</h3><p>${pick(P.x)}</p>${M?`<p class="say"><b>In client words:</b> ${P.x[0]}</p>`:''}<button type="button" class="xbtn" aria-label="Close">×</button>`;}}
+$('.tenbox').addEventListener('click',e=>{const l=e.target.closest('.lab');if(l)tenInfo(l.dataset.part);else if(e.target.closest('.xbtn'))tenInfo(tenPart);});
+function renderEco(){setHTML($('#t-eco'),ECO.map(k=>`<div class="ecoi"><img src="img/sprites/ten_${ECOIMG[k]}.webp" alt="" width="64" height="64" loading="lazy"><div><strong>${pick(PARTS[k].t)}</strong><p>${pick(PARTS[k].x)}</p></div></div>`).join(''));}
+function tenStop(){clearInterval(tenRun);tenRun=0;$('#t-play').textContent=tx('tn.play');}
+$('#t-play').addEventListener('click',()=>{if(tenRun)return tenStop();if(tenPart)tenInfo(tenPart);tenT=0;let hold=22;renderTendon();$('#t-play').textContent='Stop';
+ tenRun=setInterval(()=>{if($('#h-tendon').hidden||$('#view-healing').hidden)return tenStop();if(hold-->0)return;if(tenT>=120)return tenStop();tenT++;if(tenAgain&&tenT===tenAgain)hold=22;renderTendon();},150);});
+function renderTendon(){const t=tenT;renderEco();if(tenPart){const p=tenPart;tenPart=null;tenInfo(p);}{const z=tenLife(t),p=$('#t-pill');p.hidden=!z.loading;p.textContent=tenAgain&&t>=tenAgain?'Loading: session 2':'Loading: session 1';}$('#t-time').value=t;$('#t-out').textContent=t<24?`${t} h`:`${t} h (day ${Math.floor(t/24)+1})`;press('#t-dose button','dose',tenDose);press('#t-again button','again',tenAgain);mTen.set(0,tenPain(t));
  const net=tenS(t)-tenB(t),cum=tenCum(t),pl=(s,x,c)=>{const e=$(s);e.textContent=x;e.className='pill '+c;};pl('#t-now',t===0?'Resting':net<0?'Breaking down':'Building',net<0?'louder':'quieter');pl('#t-bal',cum<0?'Behind':'Caught up',cum<0?'part':'quieter');
  const ph=TENTXT[TEN_PHASES.indexOf(tenPhase(t))];$('#t-t').textContent=pick(ph[0]);$('#t-x').textContent=pick(ph[1]);
  const k=tenChecks(),r=(i,h,x)=>`<div class="pmm"><span class="tl tl-${k.c[i]}"></span><span><strong>${h}:</strong> ${x}</span></div>`,V={g:'<strong>Keep going.</strong> This dose suits the tendon right now. Repeat it, then progress slowly.',a:'<strong>Modify.</strong> Keep loading, and hold the dose steady before progressing.',r:'<strong>Ease off.</strong> The next-morning check says the dose was too much. Lower the load next session, then build again.'}[k.verdict];
  $('#t-pmm').innerHTML=r(0,'During',`peaks at ${fmt(k.during)}/10 ${k.during<=5?'(below 5, fine)':'(above 5)'}`)+r(1,'After',`up to ${fmt(k.after)}/10 ${k.after<=5?'(fine if settled by morning)':'(too high)'}`)+r(2,'Next morning',`${fmt(k.morning)}/10, usual is ${TEN_BASE}/10 ${k.dm<=1?'(settled)':k.dm<=2?'(a little worse)':'(worse than usual)'}`)+`<p class="verd v-${k.verdict}">${V}</p>`;
  $('#t-catch').textContent=!tenAgain?'One session. Choose when the next heavy or springy session happens to see whether building has caught up.':tenCum(tenAgain,true)>=0?`Loading again at ${tenAgain} h: building has repaid the breakdown, so the next session starts ahead.`:`Loading again at ${tenAgain} h: the tendon is still behind, so breakdown from the next session stacks on top${tenDose==='much'?' and next-morning pain stacks too':''}.`;renderTenChart();}
-segBind('#t-dose','dose',v=>{tenDose=v;renderTendon();});segBind('#t-again','again',v=>{tenAgain=+v;renderTendon();});$('#t-time').addEventListener('input',e=>{tenT=+e.target.value;renderTendon();});
+segBind('#t-dose','dose',v=>{tenDose=v;renderTendon();});segBind('#t-again','again',v=>{tenAgain=+v;renderTendon();});$('#t-time').addEventListener('input',e=>{tenStop();tenT=+e.target.value;renderTendon();});
 
 /* ---------- refresh everything that depends on state ---------- */
 function refresh(){const has=plan.dims.size+plan.sims.size;if(!has)usePlan=false;state.dims=usePlan?plan.dims:NONE;state.sims=usePlan?plan.sims:NONE;
