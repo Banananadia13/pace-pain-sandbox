@@ -54,7 +54,7 @@ const siteOf=s=>(s&&SITES[s.site])?s.site:'ankle';
 const TISSUES={muscle:{label:'Muscle',days:32},bone:{label:'Bone',days:49},connective:{label:'Ligament, tendon, disc',days:456}};
 const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
 /* ---------- Healing ---------- */
-function healingAt(t,st=state){const Td=TISSUES[st.tissue].days,u=t/Td;
+function healingAt(t,st=hs){const Td=TISSUES[st.tissue].days,u=t/Td;
   const damage=7*Math.pow(Math.max(0,1-u),1.4);
   const inflam=8*Math.exp(-t/4)+(st.path==='persistent'?0.5:0);
   let alarm;
@@ -63,18 +63,18 @@ function healingAt(t,st=state){const Td=TISSUES[st.tissue].days,u=t/Td;
   const r=v=>Math.round(clamp(v,0,10)*2)/2;
   return {damage:r(damage),inflam:r(inflam),alarm:r(alarm)};}
 function tolAt(u){return u<0?80:45+35*smooth(0,1,u);}
-function thrAt(u,st=state){if(u<0)return 72;
+function thrAt(u,st=hs){if(u<0)return 72;
   if(st.path==='normal')return 22+52*smooth(0.1,1.1,u);
   let v=22+16*smooth(0.05,1.2,u);
   if(st.graded)v+=26*Math.floor(smooth(0.6,1.4,u)*5)/5;
   return v;}
-function phaseAt(t,st=state){const Td=TISSUES[st.tissue].days;
+function phaseAt(t,st=hs){const Td=TISSUES[st.tissue].days;
   if(t<5)return 'Inflammation phase: immune cells clean up debris';
   if(t<21)return 'Proliferation phase: collagen laid down, new blood vessels form';
   if(t<Td)return 'Remodelling phase: collagen fibres cross-link and realign';
   return 'Tissue has healed';}
 function fmtTime(d){d=Math.round(d);if(d<14)return d===1?'Day 1':`Day ${d}`;if(d<120)return `Week ${Math.round(d/7)}`;return `Month ${Math.round(d/30.4)}`;}
-const timeMax=()=>TISSUES[state.tissue].days*1.4;
+const timeMax=()=>TISSUES[hs.tissue].days*1.4;
 function fireLevel(m){const sc=clamp(0.5*m.P/10+0.3*(m.th+1)/2+0.2*m.alarm/10,0,1);return {sc,lvl:sc<0.25?0:sc<0.45?1:sc<0.65?2:sc<0.82?3:4};}
 function immuneMix(days){const d=Math.max(0,days==null?1:days);
   return {neut:Math.exp(-d/1.5),mast:0.35*Math.exp(-d/2)+0.08,mac:(d/2.5)*Math.exp(1-d/2.5)+0.1,t:0.6*(d/6)*Math.exp(1-d/6)+0.05};}
@@ -84,7 +84,7 @@ function immuneOrder(n,days){const w=immuneMix(days),keys=Object.keys(w),sum=key
   const order=[];const ks=keys.slice().sort((a,b)=>cnt[b]-cnt[a]);while(order.length<n){for(const k of ks){if(cnt[k]>0&&order.length<n){order.push(k);cnt[k]--;}}}return order;}
 /* ---------- Twin Peaks chart ---------- */
 function renderPeaks(){const svg=$('#peaks');const W=680,H=380,L=46,R=118,T=34,B=56,pw=W-L-R,ph=H-T-B;
-  const Td=TISSUES[state.tissue].days,u0=-0.2,u1=1.4;
+  const Td=TISSUES[hs.tissue].days,u0=-0.2,u1=1.4;
   const X=u=>L+(u-u0)/(u1-u0)*pw, Y=v=>T+ph-(v/100)*ph, Xd=d=>X(d/Td);
   const us=[];for(let i=0;i<=240;i++)us.push(u0+(u1-u0)*i/240);us.push(-1e-6);us.sort((a,b)=>a-b);
   const tol=us.map(u=>[X(u),Y(tolAt(u))]),thr=us.map(u=>[X(u),Y(thrAt(u))]);
@@ -93,13 +93,13 @@ function renderPeaks(){const svg=$('#peaks');const W=680,H=380,L=46,R=118,T=34,B
   const bands=[[0,5],[5,21],[21,Td*u1]].map(([a,b],i)=>{const x0=Math.max(Xd(a),X(0)),x1=Math.min(Xd(b),X(u1));if(x1<=x0)return '';
     const name=['Inflammation','Proliferation','Remodelling'][i];const w=x1-x0;
     return `<rect class="peaks-band-${i}" x="${x0.toFixed(1)}" y="${T}" width="${w.toFixed(1)}" height="${ph}"/>${w>78?`<text class="svg-small" x="${(x0+4).toFixed(1)}" y="${T+14}">${name}</text>`:''}`;}).join('');
-  const monthly=state.tissue==='connective',unit=monthly?30.4:7,stepU=monthly?3:1;const ticks=[];
+  const monthly=hs.tissue==='connective',unit=monthly?30.4:7,stepU=monthly?3:1;const ticks=[];
   for(let k=0;k*unit<=Td*u1+0.1;k+=stepU)ticks.push(k);
   const tickSvg=ticks.map(k=>{const x=Xd(k*unit);return `<line class="peaks-grid" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${T+ph}" y2="${T+ph+5}"/><text class="svg-small" x="${x.toFixed(1)}" y="${T+ph+19}" text-anchor="middle">${k}</text>`;}).join('');
   const uEnd=u1,tolEnd=Y(tolAt(uEnd)),thrEnd=Y(thrAt(uEnd)),dailyY=Y(40);
   let ends=[{y:tolEnd,cls:'lab-tol',t:'Tissue tolerance'},{y:thrEnd,cls:'lab-thr',t:'Pain threshold'},{y:dailyY,cls:'svg-sub',t:'Daily activities'}].sort((a,b)=>a.y-b.y);
   for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<17)ends[i].y=ends[i-1].y+17;
-  const un=state.time/Td,xn=X(un),thrNow=thrAt(un),tolNow=tolAt(un);
+  const un=hs.time/Td,xn=X(un),thrNow=thrAt(un),tolNow=tolAt(un);
   const below=thrNow<40;
   const call=below?`<g><rect class="callout-box" x="${(X(0)+8).toFixed(1)}" y="${T+24}" width="236" height="44" rx="8"/><text class="svg-label" x="${(X(0)+18).toFixed(1)}" y="${T+42}" style="font-size:13px">Everyday activities can hurt</text><text class="svg-sub" x="${(X(0)+18).toFixed(1)}" y="${T+58}">even though they are safe</text></g>`:'';
   svg.innerHTML=`${bands}
