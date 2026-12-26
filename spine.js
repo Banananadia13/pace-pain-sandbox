@@ -78,7 +78,7 @@ const sliders=worst=>[['alarm',['Fire alarm','Central sensitisation'],['How sens
 /* Bending: each vertebra turns on the one below, and the pelvis tips with a forward bend. Soft tissues are mixed from shapes worked
    out in blender/spine.py. Time: a herniation and the nerve beside it are mixed from shapes at each month. */
 const curve=(X,Y)=>x=>{let i=0;while(i<X.length-2&&x>X[i+1])i++;const t=Math.max(0,Math.min(1,(x-X[i])/(X[i+1]-X[i])));return Y[i]+(Y[i+1]-Y[i])*t;};
-const TIP=curve([-15,0,18,34,50],[0,0,12,26,50]),LEFT=curve([0,1,3,6,12],[1,.85,.55,.3,.2]);   // both are estimates: see the README
+const TIP=curve([-16,0,18,34,52],[0,0,12,26,50]),LEFT=curve([0,1,3,6,12],[1,.85,.55,.3,.2]);   // both are estimates: see the README
 const healed=t=>(1-LEFT(t))/.8,HIPS=[-10.15,1.21];
 const spin=(y,z,t,c)=>{const k=Math.cos(t),s=Math.sin(t);y-=c[0];z-=c[1];return [y*k-z*s+c[0],y*s+z*k+c[1]];};
 /* roughly where a point on the spine ends up: share is how much of the bend happens below it, still holds the pelvis */
@@ -124,9 +124,9 @@ window.JOINT={
    link:{ext:['ctx'],deep:['ctx'],abdo:['ctx'],flex:['ctx']},mute:new Set(['l1','l2','disc_l3l4','inters']),
    quick:[['spine','Just the spine',[],'side'],['ext',['Back muscles','Spinal extensors'],['ext'],'back'],['deep',['Deep back muscles','Deep segmental'],['deep'],'back'],['abdo',['Tummy muscles','Abdominal wall'],['abdo'],'front'],['flex',['Hip flexor','Psoas'],['flex'],'front'],['fas','Fascia',['fas'],'back'],['all','All muscles',['ext','deep','abdo','flex'],'side']],
    intro:{t:['A strong back that is built to bend','A mobile, load-tolerant column'],p:['Bend the back, turn it around, and tap any part to learn what it does. Use the buttons above to bring in a group of muscles.','Built from anatomical scan data. Change layers, move the spine and select any structure.'],q:['Five levels share every bend. Your back can get stronger with the right dose.','Motion is shared across segments. Capacity responds to graded loading.']},
-   move:{label:'Bend forward and back',min:-15,max:50,load:0,toggle:'Hold the pelvis still',adds:'Bending changes the pain only in “Bending still hurts”, where the alarm has learned to expect it.',
-    effect:(t,p)=>p.presetId==='backbend'&&t>0?{alarm:p.alarm+2*t/50}:null,
-    note:'The number is the low back’s own bend. Each level moves about 13 to 15° in total, and together they make one smooth bend. The pelvis tips forward too, unless you hold it still. Muscles deepen in colour as they shorten and go paler as they lengthen. They are cut at about T10 and at the hip.'},
+   move:{label:'Bend forward and back',min:-16,max:52,load:0,toggle:'Hold the pelvis still',adds:'Bending changes the pain only in “Bending still hurts”, where the alarm has learned to expect it.',
+    effect:(t,p)=>p.presetId==='backbend'&&t>0?{alarm:p.alarm+2*t/52}:null,
+    note:'The number is the low back’s own bend. The slider covers the average range in healthy adults: about 52° forward and 16° back. Each level moves about 13 to 15° in total, and together they make one smooth bend. The pelvis tips forward too, unless you hold it still. Muscles deepen in colour as they shorten and go paler as they lengthen. They are cut at about T10 and at the hip.'},
    viewList:[['side','Side','Side'],['front','Front','Front'],['back','Back','Back'],['close','Close-up','One level, close up']],
    views:{side:[-1,.06,.12],front:[-.12,.05,1],back:[-.15,.08,-1],close:[-1,.12,-.35]},
    hide:{close:new Set([...MUS,'ribs','pelvis','iliolumb'])},flatten:[],

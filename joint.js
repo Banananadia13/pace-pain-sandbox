@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const J=window.JOINT,SETS=J.sets||null,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const V='?v=8',LAYERS=J.layers,S=J.parts;
+const V='?v=9',LAYERS=J.layers,S=J.parts;
 let setKey=SETS?(SETS[location.hash.slice(1)]?location.hash.slice(1):Object.keys(SETS)[0]):'',A=SETS?Object.assign({},J,SETS[setKey]):J,M=0;
 const wordOf=()=>A.word||A.site,tx=v=>Array.isArray(v)?v[M]:v;
 /* listeners live on the document, so the panels can be redrawn */
