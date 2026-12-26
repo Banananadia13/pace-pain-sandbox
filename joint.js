@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const J=window.JOINT,SETS=J.sets||null,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const V='?v=6',LAYERS=J.layers,S=J.parts;
+const V='?v=7',LAYERS=J.layers,S=J.parts;
 let setKey=SETS?(SETS[location.hash.slice(1)]?location.hash.slice(1):Object.keys(SETS)[0]):'',A=SETS?Object.assign({},J,SETS[setKey]):J,M=0;
 const wordOf=()=>A.word||A.site,tx=v=>Array.isArray(v)?v[M]:v;
 /* listeners live on the document, so the panels can be redrawn */
@@ -116,15 +116,15 @@ on('#kdims','click',e=>{const b=e.target.closest('[data-kd]');if(!b)return;const
 /* ---------- part card ---------- */
 let selected=null,isolate=false;
 on('[data-m]','click',e=>{M=+e.target.closest('[data-m]').dataset.m;const st=readStore();st.mode=M;writeStore(st);drawPage();if(redraw)redraw();$(`[data-m="${M}"]`).focus({preventScroll:true});});
-let redraw=null;
+let redraw=null,showLengths=()=>{};
 const swatch=(lay,id)=>`<span class="sw" style="background:${J.tint[id]||LAYERS[lay].color}"></span>`;
 function renderPart(){const el=$('#part'),q=A.quick&&A.quick.find(x=>x[0]===quick);
  if(!selected&&q&&q[2].length){const ks=q[2],ids=Object.keys(S).filter(i=>ks.includes(S[i][1])&&A.show.has(i));
-  el.innerHTML=`<h3>${tx(q[1])}</h3>${ks.length===1?`<p>${tx(LAYERS[ks[0]].about)}</p>`:''}<p class="small muted">Tap a muscle here or on the model to read about it.</p><div class="chips">${ids.map(i=>`<button type="button" class="chip" data-pick="${i}">${S[i][0]}</button>`).join('')}</div>`;return;}
+  el.innerHTML=`<h3>${tx(q[1])}</h3>${ks.length===1?`<p>${tx(LAYERS[ks[0]].about)}</p>`:''}<p class="small muted">Tap a muscle here or on the model to read about it.</p><div class="chips">${ids.map(i=>`<button type="button" class="chip" data-pick="${i}">${S[i][0]}${setKey==='hip'?` <small data-len="${i}"></small>`:''}</button>`).join('')}</div>`;showLengths();return;}
  if(!selected){el.innerHTML=`<h3>${tx(A.intro.t)}</h3><p>${tx(A.intro.p)}</p><p class="say">${tx(A.intro.q)}</p>`;return;}
  const u=selected.userData,s=S[u.id],inn=J.nerves(u),P=`<b id="pnow">${fmt(PM.P)}</b>/10`;
  const nerve=inn===0?'<strong>No nerves.</strong> Cartilage can’t send a danger signal itself.':inn<1?`<strong>${J.partNerve}</strong> A signal was sent from the outer edge. Pain right now: about ${P}.`:`<strong>Has nerves.</strong> Tapping sent a danger signal. How much it hurts depends on the settings under “The pain”: right now about ${P}.`;
- el.innerHTML=`<button type="button" class="xbtn" id="desel" aria-label="Clear selection">×</button><p class="ly">${swatch(u.layer,u.id)}${tx(LAYERS[u.layer].name)}</p><h3>${s[0]}</h3><p>${tx(s[2])}</p><p class="nv n${inn?1:0}">${nerve}</p>${s[3]?(s[3][0]==='<'?s[3].replace('class="oa"','class="say"'):`<p class="say">${s[3]}</p>`):''}<p class="ad"><strong>How it adapts:</strong> ${J.adapt[u.layer]||''} <a href="${APP}#healing"${out}>Healing over time</a></p><div class="acts"><button type="button" class="btn sm" id="iso" aria-pressed="${isolate}">${isolate?'Show everything':'Isolate'}</button><button type="button" class="btn sm" id="hide">Hide this</button></div>`;}
+ el.innerHTML=`<button type="button" class="xbtn" id="desel" aria-label="Clear selection">×</button><p class="ly">${swatch(u.layer,u.id)}${tx(LAYERS[u.layer].name)}</p><h3>${s[0]}</h3>${u.len&&setKey==='hip'&&!['lig','cap','lab'].includes(u.layer)?`<p class="small muted">Right now: <span data-len="${u.id}"></span> compared with standing (model estimate)</p>`:''}<p>${tx(s[2])}</p><p class="nv n${inn?1:0}">${nerve}</p>${s[3]?(s[3][0]==='<'?s[3].replace('class="oa"','class="say"'):`<p class="say">${s[3]}</p>`):''}<p class="ad"><strong>How it adapts:</strong> ${J.adapt[u.layer]||''} <a href="${APP}#healing"${out}>Healing over time</a></p><div class="acts"><button type="button" class="btn sm" id="iso" aria-pressed="${isolate}">${isolate?'Show everything':'Isolate'}</button><button type="button" class="btn sm" id="hide">Hide this</button></div>`;showLengths();}
 drawPage();
 
 /* ---------- load the 3D parts after the page is up ---------- */
@@ -162,10 +162,18 @@ if(R.ready)R.ready();
 $('#load').hidden=true;ready=true;$('#flex').disabled=false;
 
 /* ---------- movement ---------- */
-function move(d){theta=d;R.apply(big?d*10:d,setKey);
- for(const m of meshes)if(m.userData.moving){const g=m.geometry;g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();g.boundingBox=null;}
- $('#flexo').textContent=deg(d);dirty=true;labelsDirty=true;clearTimeout(settle);settle=setTimeout(()=>{labelsDirty='force';},240);renderPain();}
+function pose(m){const u=m.userData,k=setKey+(big?theta*10:theta);if(u.at===k)return false;u.at=k;R.apply(big?theta*10:theta,setKey,m);return true;}
+/* With each on, only the parts on show are reshaped, and the rest catch up when they appear. */
+function move(d){theta=d;if(!J.each)R.apply(big?d*10:d,setKey);
+ for(const m of meshes)if(m.userData.moving&&(!J.each||(m.visible&&pose(m)))){const g=m.geometry;g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();g.boundingBox=null;}
+ $('#flexo').textContent=deg(d);tones();dirty=true;labelsDirty=true;clearTimeout(settle);settle=setTimeout(()=>{labelsDirty='force';},240);renderPain();}
 let settle=0;
+/* muscles deepen in colour as they shorten and go paler as they lengthen */
+const DEEP=new THREE.Color('#B3121C').convertSRGBToLinear(),PALE=new THREE.Color('#F3D9CF').convertSRGBToLinear();
+const isMuscle=u=>!!u.len&&!['lig','cap','lab'].includes(u.layer),lengthOf=m=>isMuscle(m.userData)&&setKey==='hip'?m.userData.len(theta)-1:0;
+function toned(m){if(!isMuscle(m.userData)||nerve)return;const x=clamp(lengthOf(m)*1.7,-.62,.5);m.material.color.lerp(x<0?DEEP:PALE,Math.abs(x));}
+function tones(){if(!J.each)return;for(const m of meshes)if(m.visible&&m!==selected&&!nerve&&isMuscle(m.userData)){m.material.color.copy(m.userData.col);toned(m);}
+ $$('[data-len]').forEach(e=>{const x=lengthOf(byId[e.dataset.len]),p=Math.round(Math.abs(x)*100);e.className='len '+(p<3?'':x<0?'short':'long');const w=x<0?'shorter':'longer';e.textContent=p<3?'same length':M&&p<=60?p+'% '+w:p<12?'a little '+w:p<30?w:'much '+w;});}
 on('#flex','input',e=>move(+e.target.value));
 function setBig(v){big=v;const b=$('#big'),t=$('#bigtag');if(b)b.setAttribute('aria-pressed',v);if(t){t.hidden=!v;t.textContent=A.move.tag||'';}$('#hint').hidden=$('#hint').hidden||v;}
 on('#big','click',()=>{setBig(!big);if(big&&!theta){$('#flex').value=A.move.max;theta=A.move.max;}move(theta);});
@@ -173,7 +181,7 @@ on('#big','click',()=>{setBig(!big);if(big&&!theta){$('#flex').value=A.move.max;
 on('[data-set]','click',e=>{const k=e.target.closest('[data-set]').dataset.set;if(k!==setKey)useSet(k);});
 function useSet(k){move(0);setBig(false);selected=null;isolate=false;hovered=null;setKey=k;A=Object.assign({},J,SETS[k]);PS=stateFor(A);view=A.viewList[0][0];quick=A.quick?A.quick[0][0]:'';loadLayers();drawPage();savePS();setView(view);try{history.replaceState(null,'','#'+k);}catch(e){}}
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(SETS&&SETS[k]&&k!==setKey)useSet(k);});
-redraw=()=>refresh();
+redraw=()=>refresh();showLengths=()=>tones();
 
 /* ---------- visibility, ghosting, selection ---------- */
 const layerOn={},LK=k=>'L-'+(setKey?setKey+'-':'')+k;/* Pages with "Show me" buttons always open on the same clear picture; the others remember their layers. */
@@ -186,9 +194,9 @@ const visibleMesh=m=>{const u=m.userData;return !(A.show&&!A.show.has(u.id))&&!(
 const inSet=m=>!A.show||A.show.has(m.userData.id);
 const isGhost=m=>ghostOn()&&!!LAYERS[m.userData.layer].ghost&&m!==selected;
 const SEL=new THREE.Color('#D8FF6A'),SELL=SEL.clone().convertSRGBToLinear(),HOV=new THREE.Color('#ffffff');
-function refresh(){for(const m of meshes){const u=m.userData,mat=m.material;m.visible=visibleMesh(m);
+function refresh(){for(const m of meshes){const u=m.userData,mat=m.material;m.visible=visibleMesh(m);if(J.each&&m.visible&&pose(m)){const g=m.geometry;g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();}
   let op=1;if(isGhost(m))op=LAYERS[u.layer].ghost;if(isolate&&selected&&m!==selected)op=Math.min(op,.12);
-  mat.transparent=op<1;mat.opacity=op;mat.depthWrite=op>=.6;mat.color.copy(u.col);nerveColour(m);
+  mat.transparent=op<1;mat.opacity=op;mat.depthWrite=op>=.6;mat.color.copy(u.col);nerveColour(m);if(J.each)toned(m);
   if(m===selected){mat.color.lerp(SELL,.6);mat.emissive.copy(SEL);mat.emissiveIntensity=.1;}
   else if(m===hovered){mat.emissive.copy(HOV);mat.emissiveIntensity=.14;}else mat.emissiveIntensity=0;}
  dirty=true;labelsDirty=true;renderLayers();}

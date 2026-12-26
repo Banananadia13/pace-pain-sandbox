@@ -33,7 +33,7 @@ const S={
  acart:['Socket cartilage','cart',['Lines the hip socket in a horseshoe shape.','The lunate surface of the acetabulum. The fossa in the middle holds fat and the ligamentum teres.']],
  sicart_r:['SIJ cartilage (right)','cart',['Covers the joint surface between the sacrum and the pelvis.','Cartilage on the auricular surface. The sacral side is thicker than the iliac side.']],
  sicart_l:['SIJ cartilage (left)','cart',['Covers the joint surface between the sacrum and the pelvis.','Cartilage on the auricular surface. The sacral side is thicker than the iliac side.']],
- labrum:['Labrum','lab',['A ring of firm, rubbery tissue around the rim of the socket. It deepens the socket and helps seal in the joint fluid.','Fibrocartilage ring attached to the acetabular rim. It deepens the acetabulum and helps maintain the fluid seal.'],'<p class="know"><strong>Did you know?</strong> In a study of 55 hips, the labrum gave the socket about 28% more surface (<a href="https://pubmed.ncbi.nlm.nih.gov/11757858/" target="_blank" rel="noopener">Tan et al. 2001</a>). On MRI, 54% of people without hip pain have a labral tear (<a href="https://bjsm.bmj.com/content/52/9/581.full" target="_blank" rel="noopener">Heerey et al. 2018</a>).</p>'],
+ labrum:['Labrum','lab',['A ring of firm, rubbery tissue around the rim of the socket. It deepens the socket and helps seal in the joint fluid.','Fibrocartilage ring attached to the acetabular rim. It deepens the acetabulum and helps maintain the fluid seal.'],'<p class="know"><strong>Did you know?</strong> In a study of 55 hips, the labrum gave the socket about 28% more surface (<a href="https://pubmed.ncbi.nlm.nih.gov/11757858/" target="_blank" rel="noopener">Tan et al. 2001</a>). On MRI, 54% of people without hip pain have a labral tear (<a href="https://bjsm.bmj.com/content/52/9/581.full" target="_blank" rel="noopener">Heerey et al. 2018</a>).</p><p><strong>As the hip bends:</strong> the labrum stays fixed to the rim of the socket while the ball turns inside it. Near full bend, the neck of the thigh bone comes close to its front edge.</p>'],
  symph:['Pubic symphysis disc','disc',['Joins the pelvic bones at the front.','Fibrocartilage disc between the pubic bones, reinforced by the superior and inferior pubic ligaments.']],
  disc_l5s1:['L5/S1 disc','disc',['The cushion between the spine and the sacrum.','Intervertebral disc between L5 and S1. Nerve endings sit mainly in the outer annulus.']],
  iliofem:['Iliofemoral ligament','lig',['A very strong ligament at the front of the hip. It tightens as the leg goes back.','Runs from the anterior inferior iliac spine to the intertrochanteric line. Limits extension and external rotation.']],
@@ -93,40 +93,36 @@ const SIJ=[
  {id:'sijstrong',name:['12 weeks stronger','SIJ-area pain, after 12-week program'],story:['You lift, walk and bend without bracing.','Lifts, walks and flexes without protective bracing.'],v:v(1,5,2,1,2,1,2,3,9),time:200}];
 const sliders=worst=>[['alarm',['Fire alarm','Central sensitisation'],['How sensitive the nervous system is','Raised dorsal horn gain']],['worst',['Worst-case thinking','Pain catastrophising'],worst],['stress',['Stress, poor sleep','Stress and sleep loss'],['Worry, tension and broken sleep','Reduces descending inhibition']],['understanding',['Understanding pain','Pain reconceptualisation'],['Knowing what pain is and why it happens','Supports a protective appraisal of pain']]];
 
-/* How it moves. Hip: the thigh turns about the centre of the femoral head and the pelvis stays still.
-   SIJ: the sacrum, L5 and tailbone nod between fixed pelvic bones. */
-function rig(meshes){
-const X=new THREE.Vector3(1,0,0),qs=new THREE.Quaternion(),q=new THREE.Quaternion(),q2=new THREE.Quaternion(),qi=new THREE.Quaternion(),a=new THREE.Vector3(),b=new THREE.Vector3(),o=new THREE.Vector3(),SAC=JOINT_DATA.rig.sac;
-const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-/* A straight line between the two attachments, with the tissue's thickness carried along it. Near each end it turns with its own bone.
-   floor keeps it from cutting through the joint: positive wraps it round the hip's axis, negative round the ball. */
-function stretch(u,t,P){const B=u.base,A=u.anc,c=Math.cos(t),s=Math.sin(t);qs.setFromAxisAngle(X,t);
- for(let i=0;i<u.n;i++){const j=3*i,k=6*i,w=u.f[i],ix=A[k+3],iy=A[k+4]*c-A[k+5]*s,iz=A[k+4]*s+A[k+5]*c;
-  a.set(A[k+3]-A[k],A[k+4]-A[k+1],A[k+5]-A[k+2]);b.set(ix-A[k],iy-A[k+1],iz-A[k+2]);
-  if(a.lengthSq()>1e-6&&b.lengthSq()>1e-6)q.setFromUnitVectors(a.normalize(),b.normalize());else q.identity();
-  const e1=ease((w-.72)/.28),e0=ease(w/.28);if(e1>0){q2.copy(q).slerp(qs,e1);q.copy(q2);}if(e0<1){q2.copy(qi).slerp(q,e0);q.copy(q2);}
-  o.set(B[j]-(1-w)*A[k]-w*A[k+3],B[j+1]-(1-w)*A[k+1]-w*A[k+4],B[j+2]-(1-w)*A[k+2]-w*A[k+5]).applyQuaternion(q);
-  let x=(1-w)*A[k]+w*ix+o.x,y=(1-w)*A[k+1]+w*iy+o.y,z=(1-w)*A[k+2]+w*iz+o.z;
-  if(u.floor&&w>.01&&w<.99){if(u.floor>0){const r0=Math.min(Math.hypot(B[j+1],B[j+2]),u.floor),r=Math.hypot(y,z);if(r<r0&&r>1e-5){y*=r0/r;z*=r0/r;}}
-   else{const r0=Math.min(Math.hypot(B[j],B[j+1],B[j+2]),-u.floor),r=Math.hypot(x,y,z);if(r<r0&&r>1e-5){x*=r0/r;y*=r0/r;z*=r0/r;}}}
-  P[j]=x;P[j+1]=y;P[j+2]=z;}}
+/* How it moves. Hip: the thigh turns about the centre of the femoral head, and the pelvis tips back with it. The muscles,
+   ligaments and labrum are mixed from shapes worked out in blender/motion.py, where each fibre runs its real path round the bones
+   and each muscle keeps its volume. SIJ: the sacrum, L5 and tailbone nod between fixed pelvic bones. */
+function rig(meshes){const RIG=JOINT_DATA.rig,SAC=RIG.sac,X=RIG.angles,K=X.length;
+/* natural cubic spline through the values at the worked-out angles */
+function spline(y){const h=[],a=[],l=[1],m=[0],z=[0],c=[],b=[],d=[];for(let i=0;i<K-1;i++)h[i]=X[i+1]-X[i];for(let i=1;i<K-1;i++)a[i]=3*(y[i+1]-y[i])/h[i]-3*(y[i]-y[i-1])/h[i-1];
+ for(let i=1;i<K-1;i++){l[i]=2*(X[i+1]-X[i-1])-h[i-1]*m[i-1];m[i]=h[i]/l[i];z[i]=(a[i]-h[i-1]*z[i-1])/l[i];}c[K-1]=0;
+ for(let i=K-2;i>=0;i--){c[i]=(i?z[i]:0)-(i?m[i]:0)*c[i+1];b[i]=(y[i+1]-y[i])/h[i]-h[i]*(c[i+1]+2*c[i])/3;d[i]=(c[i+1]-c[i])/(3*h[i]);}
+ return x=>{let i=0;while(i<K-2&&x>X[i+1])i++;const t=x-X[i];return y[i]+t*(b[i]+t*(c[i]+t*d[i]));};}
 return {
- skin(u,d,b64){const w=b64(d.w,Uint8Array);u.f=new Float32Array(u.n);u.s=new Float32Array(u.n);u.floor=d.floor||0;let any=false;
-  for(let i=0;i<u.n;i++){u.f[i]=w[2*i]/255;u.s[i]=w[2*i+1]/255;if(u.f[i]||u.s[i])any=true;}u.moving=any;},
- apply(deg,set){const t=deg*Math.PI/180;
-  for(const m of meshes){const u=m.userData;if(!u.moving)continue;const P=m.geometry.attributes.position.array,N=m.geometry.attributes.normal.array;
-   if(!t){P.set(u.base);N.set(u.bn);continue;}
-   if(set==='hip'){if(u.anc)stretch(u,-t,P);else{const c=Math.cos(t),s=-Math.sin(t);for(let i=0;i<u.n;i++){const j=3*i;if(!u.f[i])continue;const y=u.base[j+1],z=u.base[j+2];P[j+1]=y*c-z*s;P[j+2]=y*s+z*c;}}}
-   else for(let i=0;i<u.n;i++){const j=3*i,g=u.s[i]*t,c=Math.cos(g),s=Math.sin(g),y=u.base[j+1]-SAC[1],z=u.base[j+2]-SAC[2];P[j]=u.base[j];P[j+1]=y*c-z*s+SAC[1];P[j+2]=y*s+z*c+SAC[2];}
-   m.geometry.computeVertexNormals();}}
+ skin(u,d,b64){const w=b64(d.w,Uint8Array);u.f=!d.shape&&w[0]===255;u.s=new Float32Array(u.n);for(let i=0;i<u.n;i++)u.s[i]=w[2*i+1]/255;u.moving=true;
+  if(d.shape){const q=b64(d.shape,Int16Array),B=new Float32Array(q.length);for(let i=0;i<q.length;i++)B[i]=q[i]/32000;u.shape=B;const at0=X.indexOf(0);u.mix=d.mix[0].map((_,k)=>spline(d.mix.map(r=>r[k]-d.mix[at0][k])));}
+  if(d.len)u.len=spline(d.len);},
+ apply(deg,set,m){const u=m.userData,P=m.geometry.attributes.position.array,N=m.geometry.attributes.normal.array,B=u.base;
+  if(!deg){P.set(B);N.set(u.bn);return;}
+  if(set==='hip'){const tip=deg*RIG.tilt,t=-(u.f?deg:tip)*Math.PI/180,c=Math.cos(t),s=Math.sin(t);let S=B;
+   if(u.shape){if(!u.tmp)u.tmp=new Float32Array(B.length);S=u.tmp;S.set(B);u.mix.forEach((g,k)=>{const w=g(deg),o=k*B.length;for(let i=0;i<S.length;i++)S[i]+=w*u.shape[o+i];});}
+   for(let j=0;j<S.length;j+=3){const y=S[j+1],z=S[j+2];P[j]=S[j];P[j+1]=y*c-z*s;P[j+2]=y*s+z*c;}
+   if(u.shape)m.geometry.computeVertexNormals();else for(let j=0;j<N.length;j+=3){const y=u.bn[j+1],z=u.bn[j+2];N[j]=u.bn[j];N[j+1]=y*c-z*s;N[j+2]=y*s+z*c;}return;}
+  const t=deg*Math.PI/180;for(let i=0;i<u.n;i++){const j=3*i,g=u.s[i]*t,c=Math.cos(g),s=Math.sin(g),y=B[j+1]-SAC[1],z=B[j+2]-SAC[2];P[j]=B[j];P[j+1]=y*c-z*s+SAC[1];P[j+2]=y*s+z*c+SAC[2];}
+  m.geometry.computeVertexNormals();}
 };}
 
+const link=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 const HEEREY='<a href="https://bjsm.bmj.com/content/52/9/581.full" target="_blank" rel="noopener">Heerey et al. 2018</a>',FRANK='<a href="https://scholars.houstonmethodist.org/en/publications/prevalence-of-femoroacetabular-impingement-imaging-findings-in-as-2/" target="_blank" rel="noopener">Frank et al. 2015</a>';
-const link=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,HIPPAIN='https://www.aafp.org/pubs/afp/issues/2014/0101/p27.html';
+const HIPPAIN='https://www.aafp.org/pubs/afp/issues/2014/0101/p27.html';
 const MUSCLE='Muscle responds within weeks: strength first, then size. Tendons adapt more slowly, over months.';
 const GLUT=['gmax','gmed','gmin'],FLEX=['psoas','iliacus','rf','sart','tfl','pect'],ROT=['piri','obint','obext','quadf'],ADD=['addl','addb','addm','grac'],HAM=['bfl','st','sm'],HIPMUS=[...GLUT,...FLEX,...ROT,...ADD,...HAM];
 window.JOINT={
- Word:'Hip',title:'The hip and pelvis in 3D',store:'hip3d-',cid:'c:h',data:'hip-data.js',clin:true,solid:true,light:.86,
+ Word:'Hip',title:'The hip and pelvis in 3D',store:'hip3d-',cid:'c:h',data:'hip-data.js',clin:true,each:true,solid:true,light:.86,
  layers:LAYERS,parts:S,labels:LABELS,inner:['disc_l5s1'],tint:{},ghosts:'See-through muscles, fascia, bursae and capsule',rims:[],rig,zoom:[16,200],spine:[8.4,16,-3.5],
  nerves:u=>u.layer==='cart'?0:(u.layer==='lab'||u.layer==='disc')?0.5:1,partNerve:'Nerves in the outer edge only.',
  adapt:{bone:'Bone remodels over months, and loading keeps it strong.',ctx:'Bone remodels over months, and loading keeps it strong.',
@@ -140,7 +136,7 @@ window.JOINT={
    layerOn:{ctx:false,disc:false},mute:new Set(['l5','disc_l5s1','spine','trochb']),link:{flex:['ctx','disc'],ctx:['disc']},
    quick:[['joint','Just the joint',[],'front'],['labrum','Labrum',[],'socket','labrum'],['flex','Hip flexors',['flex'],'front'],['glut',['Glutes','Gluteals'],['glut'],'side'],['rot',['Deep hip muscles','Deep rotators'],['rot'],'back'],['add',['Inner thigh','Adductors'],['add'],'front'],['ham','Hamstrings',['ham'],'back'],['all','All muscles',['glut','flex','rot','add','ham'],'front']],
    intro:{t:'A deep, strong ball and socket',p:['Turn the hip, bend it, and tap any part to learn what it does. Use the buttons above to bring in the labrum or a group of muscles.','Built from anatomical scan data. Change layers, move the joint and select any structure.'],q:['The hip is built to move through a big range and carry load. It can get stronger with the right dose.','The hip has a large range and a high load capacity. Both respond to graded loading.']},
-   move:{label:'Bend and swing',min:-15,max:110,adds:'Bending the hip adds load.',load:3,note:'The pelvis stays still here to keep things clear. In life it tilts as you move. Muscles that run on to the knee are cut at mid-thigh.'},
+   move:{label:'Bend and swing',min:-15,max:110,adds:'Bending the hip adds load.',load:3,note:'As the thigh lifts, the pelvis tips back a little too. It gave about 18% of the movement in '+link('one study','https://www.sciencedirect.com/science/article/abs/pii/S0268003301001152')+'. Muscles deepen in colour as they shorten and go paler as they lengthen. Muscles that run on to the knee are cut at mid-thigh.'},
    viewList:[['front','Front','Front'],['side','Side','Side'],['back','Back','Back'],['socket','Socket','Into the socket, thigh bone removed']],
    views:{front:[-.18,.06,1],side:[-1,.1,.12],back:[-.3,.08,-1],socket:[-1,-.12,.42]},
    hide:{socket:new Set(['femur','fcart','ligteres','trochb','capsule','iliofem','pubofem','ischiofem',...HIPMUS])},flatten:['socket'],
