@@ -224,7 +224,7 @@ function route(){let v=location.hash.slice(1);if(v==='doms'||v==='tendon'){setHe
 function go(v){if(location.hash!=='#'+v)location.hash=v;route();}
 addEventListener('hashchange',route);
 applyPreset(state,'sprain1');base=vals(state);
-{const q=new URLSearchParams(location.search),pid=q.get('preset');if(q.get('restore')){try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');if(o){const s=siteOf(o);baseId=presetById(o.presetId)?o.presetId:SITE_DEFAULT[s];applyPreset(state,baseId);if(!presetById(o.presetId)){VK.forEach(k=>{if(o[k]!=null)state[k]=o[k];});state.presetId=null;from3d=s;}base=vals(state);usePlan=plan.dims.size+plan.sims.size>0;}}catch(e){}}else if(presetById(pid)){baseId=pid;applyPreset(state,pid);base=vals(state);}}
+{const q=new URLSearchParams(location.search),pid=q.get('preset');if(q.get('restore')){try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');if(o){const s=siteOf(o);baseId=presetById(o.presetId)?o.presetId:SITE_DEFAULT[s];applyPreset(state,baseId);if(!presetById(o.presetId)){VK.forEach(k=>{if(o[k]!=null)state[k]=o[k];});state.presetId=null;from3d=s;}base=vals(state);usePlan=q.get('plan')!=='0'&&plan.dims.size+plan.sims.size>0;}}catch(e){}}else if(presetById(pid)){baseId=pid;applyPreset(state,pid);base=vals(state);}}
 setMode(M);setView('body');setTab('guide');setHeal('injury');route();if(document.fonts)document.fonts.ready.then(()=>scenes.forEach(s=>s.relabel()));
 new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('.top').offsetHeight+'px')).observe($('.top'));
 let last=performance.now();
