@@ -9,8 +9,8 @@ const fmt=v=>(Math.round(v*10)/10).toFixed(1).replace('.0','');
 const press=(sel,k,v)=>$$(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===String(v)));
 
 /* ---------- saved state ---------- */
-/* Same keys as the knee and shoulder pages, so choices carry between them. */
-const KEY='pace-pain-v1',SKEY='pace-pain-state',SITE_PAGE={knee:'knee.html',shoulder:'shoulder.html'};
+/* Same keys as the 3D joint pages, so choices carry between them. */
+const KEY='pace-pain-v1',SKEY='pace-pain-state',SITE_PAGE={knee:'knee.html',shoulder:'shoulder.html',hip:'hip.html',sij:'hip.html'};
 const LIVE=/github\.io$|^localhost$|^127\./.test(location.hostname)?'':'https://banananadia13.github.io/pace-pain-sandbox/';
 if(LIVE)$$('[data-out]').forEach(a=>{a.href=LIVE+a.getAttribute('href');a.target='_blank';a.rel='noopener';});
 const VK=['damage','load','touch','inflam','alarm','worst','stress','focus','understanding','time'],SK=[...VK,'presetId','site'];
@@ -178,7 +178,7 @@ function refresh(){const has=plan.dims.size+plan.sims.size;if(!has)usePlan=false
  renderStops(m);renderIfs(m);$('#reset').hidden=!changed&&!usePlan;$('#planrow').hidden=!has;$('#useplan').checked=usePlan;
  GROUPS.forEach(([,,ks])=>ks.forEach(k=>{const i=$('#c-'+k),q=k==='time'?Math.round(state.time/LMAX*1000):state[k];if(+i.value!==q)i.value=q;$('#o-'+k).textContent=k==='time'?fmtTime(state.time):fmt(state[k]);}));
  $('#h-time').value=Math.round(hs.time/timeMax()*1000);$('#h-out').textContent=fmtTime(hs.time);$('#h-phase').textContent=phaseAt(hs.time);press('#tissue button','tissue',hs.tissue);press('#path button','path',hs.path);$('#graded').checked=hs.graded;{const h=healState();mHeal.set(h.damage,painModel(h).P);}
- {const l=$('#st-l'),q=baseId==='doms'?['#doms',['Why soreness peaks at 48 hours','DOMS time course']]:baseId==='tendon'?['#tendon',['The 24-hour check for tendons','Tendon load response']]:SITE_PAGE[site]?[LIVE+SITE_PAGE[site]+'?from=app',[`Look inside this ${site} in 3D`,`Explore ${site} anatomy in 3D`]]:null;l.hidden=!q;if(q){l.href=q[0];l.textContent=pick(q[1])+' →';if(LIVE&&q[0][0]!=='#'){l.target='_blank';l.rel='noopener';}else l.removeAttribute('target');}}
+ {const l=$('#st-l'),q=baseId==='doms'?['#doms',['Why soreness peaks at 48 hours','DOMS time course']]:baseId==='tendon'?['#tendon',['The 24-hour check for tendons','Tendon load response']]:SITE_PAGE[site]?[LIVE+SITE_PAGE[site]+'?from=app'+(site==='hip'||site==='sij'?'#'+site:''),[`Look inside this ${SITES[site].word} in 3D`,`Explore ${SITES[site].word} anatomy in 3D`]]:null;l.hidden=!q;if(q){l.href=q[0];l.textContent=pick(q[1])+' →';if(LIVE&&q[0][0]!=='#'){l.target='_blank';l.rel='noopener';}else l.removeAttribute('target');}}
  /* plan */
  $$('[data-chip]').forEach(b=>b.setAttribute('aria-pressed',plan.dims.has(b.dataset.chip)||plan.sims.has(b.dataset.chip)));
  {const p=planState(),q=painModel(p),b=painModel(planBase());mPlan.set(0,q.P);$('#p-scn').textContent=pick(Y.n);$('#p-x').textContent=!has?(M?'Select cues to see their modelled effect.':'Tap a few choices and watch this change.'):Math.abs(q.P-b.P)<.05?`Your choices leave it at ${fmt(q.P)}.`:`Without your choices it would be ${fmt(b.P)}.`;

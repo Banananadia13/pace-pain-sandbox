@@ -19,11 +19,14 @@ function glow(c){if(glowCache[c])return glowCache[c];const s=64,o=document.creat
 
 /* label: part, anchor point, side, x% , y% of the stage */
 const LAB={
- body:s=>{const sh=s==='shoulder',kn=s==='knee';return [['brain','brain','r',97,7],['gate',sh?'gateN':'gateL','r',97,sh?18:38],['nerve','@nerve','r',97,sh?39:kn?52:58],['sensor',s,'r',97,sh?29:kn?66:76],['cord','cord','l',3,sh?60:58]];},
+ body:s=>{const sh=s==='shoulder',kn=s==='knee',hp={hip:[30,43,56],sij:[28,40,52]}[s];if(hp)return [['brain','brain','r',97,7],['gate','gateL','r',97,hp[0]],['nerve','@nerve','r',97,hp[1]],['sensor',s,'r',97,hp[2]],['cord','cord','l',3,58]];return [['brain','brain','r',97,7],['gate',sh?'gateN':'gateL','r',97,sh?18:38],['nerve','@nerve','r',97,sh?39:kn?52:58],['sensor',s,'r',97,sh?29:kn?66:76],['cord','cord','l',3,sh?60:58]];},
  tissue:()=>[['sensor','tip3','l',3,13],['nerve','@ax','r',97,17],['touch','touch','l',3,93]],
  gate:()=>[['alarm','ast','l',3,9],['pre','pre','l',3,40],['touch','touchL','l',3,93],['gate','syn','c',45,8],['cell','cell','c',58,93],['brake','brkL','r',97,14],['accel','accL','r',97,46],['micro','mic','r',97,93]],
  muscle:()=>[]};
-const PATHSEC={ankle:1.5,knee:1.1,shoulder:.8,cordL:1.0,cordN:.55,ax:.9,touch:1.1,in:.9,up:.9,brake:1.0,accel:1.0,b0:.5,b1:.5,b2:.5,b3:.5,b4:.5};
+SCENES.body.frames.forEach(f=>{const leg=f.paths.knee,cut=y=>leg.filter(p=>p[1]<y),mid=f.pts.cord[0];
+ [['hip',.488,.02,.45],['sij',.437,.012,.415]].forEach(([k,y,out,join])=>{const a=leg.reduce((b,p)=>Math.abs(p[1]-y)<Math.abs(b[1]-y)?p:b),s=[a[0]+out*Math.sign(a[0]-mid),y],r=cut(join);
+  f.pts[k]=s;f.paths[k]=[s,...[.25,.5,.75].map(t=>[s[0]+(r[0][0]-s[0])*t,s[1]+(r[0][1]-s[1])*t]),...r];});});
+const PATHSEC={ankle:1.5,knee:1.1,hip:.8,sij:.6,shoulder:.8,cordL:1.0,cordN:.55,ax:.9,touch:1.1,in:.9,up:.9,brake:1.0,accel:1.0,b0:.5,b1:.5,b2:.5,b3:.5,b4:.5};
 
 class Stage{
   constructor(host,kind,getState,opts={}){this.host=host;this.kind=kind;this.get=getState;this.o=opts;this.meta=SCENES[kind];

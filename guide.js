@@ -7,7 +7,7 @@ Object.assign(COPY,{
  'h.p':['Pain is real, and it is your body protecting you. Take a short tour to see how it works, one step at a time.','Follow a signal from nociceptor to cortex, then change the context and watch pain change while tissue state holds.'],
  'h.tour':['Start the 3-minute tour','Start the mechanisms tour'],'h.again':['Take the tour again','Repeat the mechanisms tour'],'h.ex':['Explore a story','Open a scenario'],
  'h.next':['Or go straight to','Go to'],
- 'h.c1':['Explore a story','Explore a scenario'],'h.c1p':['See what happens inside the body when an ankle, knee or shoulder hurts.','18 scenarios across ankle, knee and shoulder, with adjustable parameters.'],
+ 'h.c1':['Explore a story','Explore a scenario'],'h.c1p':['See what happens inside the body when an ankle, knee, hip, pelvis or shoulder hurts.','26 scenarios across ankle, knee, hip, pelvis and shoulder, with adjustable parameters.'],
  'h.c2':['Compare two people','Compare scenarios'],'h.c2p':['Same injury, very different pain. Find out why.','Hold tissue state and vary context, side by side.'],
  'h.c3':['How healing works','Healing timelines'],'h.c3p':['How long things take to heal, and why pain can last longer.','Twin peaks, DOMS and tendon load response.'],
  'h.c4':['Make my plan','Map DIMs and SIMs'],'h.c4p':['Find what turns your pain up, and what turns it down.','Work through danger and safety cues with a client.'],

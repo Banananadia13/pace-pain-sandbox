@@ -1,8 +1,16 @@
-/* Runs the 3D joint pages. Each joint supplies window.JOINT (knee.js, shoulder.js) and a data file with its meshes. */
+/* Runs the 3D joint pages. Each joint supplies window.JOINT (knee.js, shoulder.js, hip.js) and a data file with its meshes.
+   A joint may have several sets (hip joint, pelvis): each has its own parts, slider, stories and panels. With clin on, wording may be a [client, clinician] pair. */
 (function(){
 'use strict';
-const J=window.JOINT,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const V='?v=4',word=J.site,LAYERS=J.layers,S=J.parts;
+const J=window.JOINT,SETS=J.sets||null,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const V='?v=5',LAYERS=J.layers,S=J.parts;
+let setKey=SETS?(SETS[location.hash.slice(1)]?location.hash.slice(1):Object.keys(SETS)[0]):'',A=SETS?Object.assign({},J,SETS[setKey]):J,M=0;
+const wordOf=()=>A.word||A.site,tx=v=>Array.isArray(v)?v[M]:v;
+/* listeners live on the document, so the panels can be redrawn */
+const on=(sel,type,fn)=>document.addEventListener(type,e=>{if(e.target.closest&&e.target.closest(sel))fn(e);});
+function readStore(){try{return JSON.parse(localStorage.getItem('pace-pain-v1')||'{}')||{};}catch(e){return {};}}
+function writeStore(st){try{localStorage.setItem('pace-pain-v1',JSON.stringify(st));}catch(e){}}
+if(J.clin)M=readStore().mode?1:0;
 const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,phone=()=>matchMedia('(max-width:820px)').matches;
 const LIVE=/github\.io$|^localhost$|^127\./.test(location.hostname)?'':'https://banananadia13.github.io/pace-pain-sandbox/',APP=LIVE||'./';
 if(LIVE)$$('[data-app]').forEach(a=>{a.href=LIVE+a.getAttribute('href').replace('./','');a.target='_blank';a.rel='noopener';});
@@ -10,28 +18,36 @@ const out=LIVE?' target="_blank" rel="noopener"':'';
 function store(k,v){try{if(v===undefined)return localStorage.getItem(J.store+k);localStorage.setItem(J.store+k,v);}catch(e){return null;}}
 
 /* ---------- page ---------- */
-$('#stagebar').innerHTML=`<div class="mv-row"><label for="flex">${J.move.label}</label><input type="range" id="flex" min="0" max="${J.move.max}" value="0" step="1" disabled><output id="flexo" for="flex">0°</output></div>${J.move.extra||''}
-<div class="seg dark full" role="group" aria-label="Camera views">${J.viewList.map(([k,l,a],i)=>`<button type="button" data-view="${k}" aria-label="${a}" title="${a}" aria-pressed="${!i}">${l}</button>`).join('')}</div>`;
-$('#panel').innerHTML=`<div class="jhead"><small>Look inside</small><h2>The ${word} in 3D</h2></div>
-<div class="seg full" id="jtabs" role="group" aria-label="Panel"><button type="button" data-p="parts" aria-pressed="true">The parts</button><button type="button" data-p="pain" aria-pressed="false">The pain</button></div>
-<div id="p-parts" class="jp"><div class="card part" id="part" aria-live="polite"></div>
+let tab='parts',big=false;
+function drawPage(){const word=wordOf(),mv=A.move,O=id=>{const e=$('#'+id);return e?e.checked:id!=='optNerve';},ck=id=>O(id)?' checked':'';
+$('#stagebar').innerHTML=`<div class="mv-row${mv.big?' long':''}"><label for="flex">${mv.label}</label><input type="range" id="flex" min="${mv.min||0}" max="${mv.max}" value="${theta}" step="${mv.step||1}"${ready?'':' disabled'}><output id="flexo" for="flex">${deg(theta)}</output>${mv.big?`<button type="button" class="btn sm" id="big" aria-pressed="${big}">${mv.big}</button>`:''}</div>${mv.extra||''}
+<div class="seg dark full" role="group" aria-label="Camera views">${A.viewList.map(([k,l,a])=>`<button type="button" data-view="${k}" aria-label="${a}" title="${a}" aria-pressed="${k===view}">${l}</button>`).join('')}</div>`;
+if(SETS)$('#sets').innerHTML=Object.keys(SETS).map(k=>`<button type="button" data-set="${k}" aria-pressed="${k===setKey}">${SETS[k].tab}</button>`).join('');
+const p=`<div class="jhead"><div><small>Look inside</small><h2>${J.title||`The ${word} in 3D`}</h2></div>${J.clin?`<div class="mode" role="group" aria-label="Language"><button type="button" data-m="0" aria-pressed="${!M}">Client</button><button type="button" data-m="1" aria-pressed="${!!M}">Clinician</button></div>`:''}</div>
+<div class="seg full" id="jtabs" role="group" aria-label="Panel"><button type="button" data-p="parts">The parts</button><button type="button" data-p="pain">The pain</button></div>
+<div id="p-parts" class="jp"><div class="card part" id="part" aria-live="polite"></div>${mv.note?`<p class="small sent">${mv.note}</p>`:''}
  <div class="card"><h3>Layers</h3><div id="layers"><p class="muted small">Loading…</p></div></div>
- <div class="card opts"><label class="switch"><input type="checkbox" id="optNerve"><i></i><span>Nerve map<small>Shows which parts have nerves</small></span></label><label class="switch"><input type="checkbox" id="optLabels" checked><i></i><span>Show labels</span></label><label class="switch"><input type="checkbox" id="optGhost" checked><i></i><span>${J.ghosts}</span></label></div></div>
-<div id="p-pain" class="jp" hidden><div><h3>Same ${word}, different pain</h3><p class="muted small">Pick a story, then move the sliders. The ${word} doesn’t change. The pain can.</p></div>
- <div class="chips" id="kscn" role="group" aria-label="${J.Word} stories"></div><p class="storytext" id="kstory"></p>
- <div class="card result" id="kout"><div class="meters"><div class="meter m-damage"><div class="mt"><span class="ml">Signals from the ${word}</span><span class="mv"><b id="vN"></b><small>/10</small></span></div><div class="track"><div class="fill" id="bN"></div></div></div><div class="meter m-pain"><div class="mt"><span class="ml">Pain I feel</span><span class="mv"><b id="vP"></b><small>/10</small></span></div><div class="track"><div class="fill" id="bP"></div></div></div></div>
-  <div class="prot"><span><small>Protection level</small><strong id="fname"></strong></span><span class="pb" id="fbar"></span></div></div>
- <p class="small sent" id="sent" role="status"></p>
- <div class="card sl" id="ksl"></div>
+ <div class="card opts"><label class="switch"><input type="checkbox" id="optNerve"${ck('optNerve')}><i></i><span>Nerve map<small>Shows which parts have nerves</small></span></label><label class="switch"><input type="checkbox" id="optLabels"${ck('optLabels')}><i></i><span>Show labels</span></label><label class="switch"><input type="checkbox" id="optGhost"${ck('optGhost')}><i></i><span>${J.ghosts}</span></label></div></div>
+<div id="p-pain" class="jp"><div><h3>Same ${word}, different pain</h3><p class="muted small">${tx([`Pick a story, then move the sliders. The ${word} doesn’t change. The pain can.`,'Hold tissue state constant and vary context. Pick a scenario, then adjust the parameters.'])}</p></div>
+ <div class="chips" id="kscn" role="group" aria-label="Stories">${A.stories.map(p=>`<button type="button" class="chip" data-k="${p.id}" aria-pressed="false">${tx(p.name)}</button>`).join('')}</div><p class="storytext" id="kstory"></p>
+ <div class="card result" id="kout"><div class="meters"><div class="meter m-damage"><div class="mt"><span class="ml">${tx([`Signals from the ${word}`,'Nociceptive drive'])}</span><span class="mv"><b id="vN"></b><small>/10</small></span></div><div class="track"><div class="fill" id="bN"></div></div></div><div class="meter m-pain"><div class="mt"><span class="ml">${tx(['Pain I feel','Pain intensity (NRS)'])}</span><span class="mv"><b id="vP"></b><small>/10</small></span></div><div class="track"><div class="fill" id="bP"></div></div></div></div>
+  <div class="prot"><span><small>${tx(['Protection level','Protective output'])}</small><strong id="fname"></strong></span><span class="pb" id="fbar"></span></div></div>
+ <p class="small sent" id="sent" role="status">${hint()}</p>
+ <div class="card sl" id="ksl">${A.sliders.map(([k,l,sub])=>`<div class="ctl"><div class="lab2"><label for="ks-${k}">${tx(l)}</label><output id="ko-${k}"></output></div><input type="range" id="ks-${k}" min="0" max="10" step="0.5" value="${PS[k]}" aria-describedby="kd-${k}"><small id="kd-${k}">${tx(sub)}</small></div>`).join('')}</div>
  <label class="switch" id="planrow" hidden><input type="checkbox" id="useplan"><i></i><span>Include my saved plan choices</span></label>
  <div class="acts"><a class="btn sm" id="toExplore" href="#"${out}>See it in Explore</a><a class="btn sm" href="${APP}#my-plan"${out}>What can I do?</a></div></div>`;
-$('#more').innerHTML=`<div class="jgrid${J.scanWords?'':' one'}"><section class="card"><h3>${J.scan.t}</h3><p class="muted small">${J.scan.p}</p><div class="scan">${J.scan.rows.map(r=>`<div><div class="lab2"><span>${r[0]}${r[1]?` <small>${r[1]}</small>`:''}</span><span>${r[2]}%</span></div><div class="track"><div class="fill" style="width:${r[2]}%"></div></div></div>`).join('')}</div><p class="tiny">Source: ${J.scan.src}</p></section>
-${J.scanWords?`<section class="card"><h3>Scan words, in plain English</h3><div class="folds">${J.scanWords.map(w=>`<details class="fold"><summary>${w[0]}</summary><p>${w[1]}</p></details>`).join('')}</div></section>`:''}
-<section class="card wide"><h3>Things you might hear</h3><p class="muted small">Words can press the accelerator. Swap them for something closer to the evidence.</p><ul class="hear" id="kdims"></ul></section></div>`;
+$('#panel').innerHTML=p;
+const sc=A.scan,sw=A.scanWords;
+$('#more').innerHTML=`<div class="jgrid${sw?'':' one'}"><section class="card"><h3>${sc.t}</h3><p class="muted small">${sc.p}</p><div class="scan">${sc.rows.map(r=>`<div><div class="lab2"><span>${r[0]}${r[1]?` <small>${r[1]}</small>`:''}</span><span>${r[2]}%</span></div><div class="track"><div class="fill" style="width:${r[2]}%"></div></div></div>`).join('')}</div>${sc.ask?`<p class="nv n1 ask"><strong>${sc.ask}</strong></p>`:''}<p class="tiny">Source: ${sc.src}</p></section>
+${sw?`<section class="card"><h3>Scan words, in plain English</h3><div class="folds">${sw.map(w=>`<details class="fold"><summary>${w[0]}</summary><p>${w[1]}</p></details>`).join('')}</div></section>`:''}
+<section class="card wide"><h3>Things you might hear</h3><p class="muted small">Words can press the accelerator. Swap them for something closer to the evidence.</p><ul class="hear" id="kdims"></ul></section>
+${J.flags?`<section class="card wide flags"><h3>${tx(['See your doctor if','Signs that need medical review'])}</h3><ul>${J.flags.map(f=>`<li>${f[0]?`<strong>${f[0]}:</strong> `:''}${f[1]}.${M?` <span class="muted">${f[2]}.</span>`:''}</li>`).join('')}</ul><p class="tiny">These need a medical check, not a different exercise.</p></section>`:''}</div>`;
+setTab(tab);renderWords();renderPain();renderPart();}
+const deg=v=>(A.move.step?v.toFixed(1):Math.round(v))+'°',hint=()=>`${A.move.adds} Tap any part to send a signal from it.`;
+let ready=false,view=A.viewList[0][0];
 const press=(sel,key,v)=>$$(sel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===v)));
-let tab='parts';
 function setTab(t){tab=t;press('#jtabs button','p',t);$('#p-parts').hidden=t!=='parts';$('#p-pain').hidden=t!=='pain';$('#live').hidden=t!=='pain';if(t==='pain')$('#hint').hidden=true;}
-$('#jtabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){setTab(b.dataset.p);toTop();}});
+on('#jtabs','click',e=>{const b=e.target.closest('[data-p]');if(b){setTab(b.dataset.p);toTop();}});
 /* On a phone the model stays pinned, so bring the panel up to sit just under it. */
 function toTop(){if(!phone())return;const edge=$('.ex-stage').getBoundingClientRect().bottom,y=$('#jtabs').getBoundingClientRect().top;if(y<edge)scrollBy({top:y-edge-12,behavior:reduced?'auto':'smooth'});}
 new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('.top').offsetHeight+'px')).observe($('.top'));
@@ -58,58 +74,56 @@ function painModel(s){const C=CONFIG,th=threatScore(s),ex=s.ex||0;
   const M=C.touchScale*((s.load||0)+(s.touch||0));
   const NS=(N+w*M)*S, T=Math.max(0,NS-G), pred=C.predictionGain*Math.max(0,th-C.predictionStart);
   return {N,S,th,alarm,P:Math.min(10,T*D+pred)};}
-const FIRE=['No rating','Moderate','High','Extreme','Catastrophic'];
+const FIRE=[['No rating','Baseline'],['Moderate','Mildly raised'],['High','Raised'],['Extreme','Marked'],['Catastrophic','Maximal']];
 function fireLevel(m){const sc=clamp(0.5*m.P/10+0.3*(m.th+1)/2+0.2*m.alarm/10,0,1);return sc<0.25?0:sc<0.45?1:sc<0.65?2:sc<0.82?3:4;}
 
 /* ---------- saved state, shared with the app ---------- */
-const PS=Object.assign({time:400,presetId:J.stories[0].id,site:J.site},J.stories[0].v);
-try{const o=JSON.parse(localStorage.getItem('pace-pain-state')||'null');if(o&&o.site===J.site){for(const k in o)if(o[k]!=null)PS[k]=o[k];PS.presetId=o.presetId;}}catch(e){}
+const states={};
+function stateFor(a){if(states[a.site])return states[a.site];const o=Object.assign({presetId:a.stories[0].id,site:a.site},a.stories[0].v,{time:a.stories[0].time||400});
+ try{const q=JSON.parse(localStorage.getItem('pace-pain-state')||'null');if(q&&q.site===a.site){for(const k in q)if(q[k]!=null)o[k]=q[k];o.presetId=q.presetId;}}catch(e){}return states[a.site]=o;}
+let PS=stateFor(A);
 function savePS(){try{localStorage.setItem('pace-pain-state',JSON.stringify(PS));}catch(e){}}
-function readStore(){try{return JSON.parse(localStorage.getItem('pace-pain-v1')||'{}')||{};}catch(e){return {};}}
-function writeStore(st){try{localStorage.setItem('pace-pain-v1',JSON.stringify(st));}catch(e){}}
 function chipCounts(){const st=readStore(),ty={};(st.custom||[]).forEach(c=>ty[c.id]=c.type);let d=0,s=0;
   (st.chips||[]).forEach(id=>{const t=ty[id]||(id.indexOf('d:')===0?'dim':'sim');if(t==='dim')d++;else s++;});return {d,s};}
 /* A story starts from its own values. Saved plan choices count only when switched on, as in Explore. */
 let theta=0,usePlan=false,PM;
-function curState(){const c=usePlan?chipCounts():{d:0,s:0};return Object.assign({},PS,{load:Math.min(10,PS.load+theta/J.move.max*3),dims:c.d,sims:c.s});}
+function curState(){const c=usePlan?chipCounts():{d:0,s:0};return Object.assign({},PS,{load:Math.min(10,PS.load+Math.max(0,theta)/A.move.max*(A.move.load==null?3:A.move.load)),dims:c.d,sims:c.s});}
 const fmt=v=>{const t=v.toFixed(1);return t.endsWith('.0')?t.slice(0,-2):t;};
 function renderPain(){PM=painModel(curState());const m=PM,n=Math.min(10,m.N);
   $('#bN').style.width=n*10+'%';$('#vN').textContent=fmt(n);$('#bP').style.width=m.P*10+'%';$('#vP').textContent=fmt(m.P);
   $('#live').innerHTML=`<span>Signals <b>${fmt(n)}</b></span><span>Pain <b>${fmt(m.P)}</b></span>`;
-  const f=fireLevel(m);$('#fname').textContent=FIRE[f];$('#fbar').innerHTML=FIRE.map((x,i)=>`<u class="${i<=f?'l'+f:''}"></u>`).join('');
-  const p=J.stories.find(x=>x.id===PS.presetId);$('#kstory').textContent=p?p.story:'Your own settings. Pick a story to load one.';
+  const f=fireLevel(m);$('#fname').textContent=tx(FIRE[f]);$('#fbar').innerHTML=FIRE.map((x,i)=>`<u class="${i<=f?'l'+f:''}"></u>`).join('');
+  const p=A.stories.find(x=>x.id===PS.presetId);$('#kstory').textContent=p?tx(p.story):'Your own settings. Pick a story to load one.';
   press('#kscn button','k',PS.presetId);
-  J.sliders.forEach(([k])=>{const i=$('#ks-'+k);if(+i.value!==PS[k])i.value=PS[k];$('#ko-'+k).textContent=PS[k];});
+  A.sliders.forEach(([k])=>{const i=$('#ks-'+k);if(+i.value!==PS[k])i.value=PS[k];$('#ko-'+k).textContent=PS[k];});
   const c=chipCounts();$('#planrow').hidden=!(c.d+c.s);$('#useplan').checked=usePlan;
   $('#toExplore').href=APP+'?restore=1&plan='+(usePlan?1:0)+'#explore';
   const now=$('#pnow');if(now)now.textContent=fmt(m.P);}
-$('#kscn').innerHTML=J.stories.map(p=>`<button type="button" class="chip" data-k="${p.id}" aria-pressed="false">${p.name}</button>`).join('');
-$('#ksl').innerHTML=J.sliders.map(([k,l,sub])=>`<div class="ctl"><div class="lab2"><label for="ks-${k}">${l}</label><output id="ko-${k}"></output></div><input type="range" id="ks-${k}" min="0" max="10" step="0.5" value="${PS[k]}" aria-describedby="kd-${k}"><small id="kd-${k}">${sub}</small></div>`).join('');
-$('#kscn').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const p=J.stories.find(x=>x.id===b.dataset.k);Object.assign(PS,p.v);PS.presetId=p.id;savePS();renderPain();});
-$('#ksl').addEventListener('input',e=>{PS[e.target.id.replace('ks-','')]=+e.target.value;PS.presetId=null;savePS();renderPain();});
-$('#useplan').addEventListener('change',e=>{usePlan=e.target.checked;renderPain();});
-const HINT=`${J.move.adds} Tap any part of the ${word} to send a signal from it.`;$('#sent').textContent=HINT;
+on('#kscn','click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const p=A.stories.find(x=>x.id===b.dataset.k);Object.assign(PS,p.v);if(p.time)PS.time=p.time;PS.presetId=p.id;savePS();renderPain();});
+on('#ksl','input',e=>{PS[e.target.id.replace('ks-','')]=+e.target.value;PS.presetId=null;savePS();renderPain();});
+on('#useplan','change',e=>{usePlan=e.target.checked;renderPain();});
 
 /* words that worry → reframes, saved into the app's plan */
 function inPlan(label){const st=readStore();return (st.custom||[]).some(c=>c.label===label&&(st.chips||[]).indexOf(c.id)>=0);}
-function renderWords(){$('#kdims').innerHTML=J.words.map((d,i)=>{const on=inPlan(d[1]);
+function renderWords(){$('#kdims').innerHTML=A.words.map((d,i)=>{const on=inPlan(d[1]);
   return `<li><p class="dimw">“${d[0]}”</p><p class="simw">${d[1]}</p><button type="button" class="link" data-kd="${i}" aria-pressed="${on}">${on?'In your plan ✓':'Add to my plan'}</button></li>`;}).join('');}
-$('#kdims').addEventListener('click',e=>{const b=e.target.closest('[data-kd]');if(!b)return;const i=b.dataset.kd,label=J.words[+i][1],st=readStore();st.custom=st.custom||[];st.chips=st.chips||[];
+on('#kdims','click',e=>{const b=e.target.closest('[data-kd]');if(!b)return;const i=b.dataset.kd,label=A.words[+i][1],st=readStore();st.custom=st.custom||[];st.chips=st.chips||[];
   let c=st.custom.find(x=>x.label===label);
   if(c&&st.chips.indexOf(c.id)>=0)st.chips=st.chips.filter(id=>id!==c.id);
   else{if(!c){c={id:J.cid+Date.now().toString(36),label,type:'sim',cat:'think'};st.custom.push(c);}st.chips.push(c.id);}
   writeStore(st);renderWords();renderPain();$(`[data-kd="${i}"]`).focus({preventScroll:true});});
-renderWords();renderPain();
 
 /* ---------- part card ---------- */
 let selected=null,isolate=false;
+on('[data-m]','click',e=>{M=+e.target.closest('[data-m]').dataset.m;const st=readStore();st.mode=M;writeStore(st);drawPage();if(redraw)redraw();$(`[data-m="${M}"]`).focus({preventScroll:true});});
+let redraw=null;
 const swatch=(lay,id)=>`<span class="sw" style="background:${J.tint[id]||LAYERS[lay].color}"></span>`;
 function renderPart(){const el=$('#part');
- if(!selected){el.innerHTML=`<h3>${J.intro.t}</h3><p>${J.intro.p}</p><p class="say">${J.intro.q}</p>`;return;}
+ if(!selected){el.innerHTML=`<h3>${tx(A.intro.t)}</h3><p>${tx(A.intro.p)}</p><p class="say">${tx(A.intro.q)}</p>`;return;}
  const u=selected.userData,s=S[u.id],inn=J.nerves(u),P=`<b id="pnow">${fmt(PM.P)}</b>/10`;
  const nerve=inn===0?'<strong>No nerves.</strong> Cartilage can’t send a danger signal itself.':inn<1?`<strong>${J.partNerve}</strong> A signal was sent from the outer edge. Pain right now: about ${P}.`:`<strong>Has nerves.</strong> Tapping sent a danger signal. How much it hurts depends on the settings under “The pain”: right now about ${P}.`;
- el.innerHTML=`<button type="button" class="xbtn" id="desel" aria-label="Clear selection">×</button><p class="ly">${swatch(u.layer,u.id)}${LAYERS[u.layer].name}</p><h3>${s[0]}</h3><p>${s[2]}</p><p class="nv n${inn?1:0}">${nerve}</p>${s[3]?s[3].replace('class="oa"','class="say"'):''}<p class="ad"><strong>How it adapts:</strong> ${J.adapt[u.layer]||''} <a href="${APP}#healing"${out}>Healing over time</a></p><div class="acts"><button type="button" class="btn sm" id="iso" aria-pressed="${isolate}">${isolate?'Show everything':'Isolate'}</button><button type="button" class="btn sm" id="hide">Hide this</button></div>`;}
-renderPart();
+ el.innerHTML=`<button type="button" class="xbtn" id="desel" aria-label="Clear selection">×</button><p class="ly">${swatch(u.layer,u.id)}${tx(LAYERS[u.layer].name)}</p><h3>${s[0]}</h3><p>${tx(s[2])}</p><p class="nv n${inn?1:0}">${nerve}</p>${s[3]?(s[3][0]==='<'?s[3].replace('class="oa"','class="say"'):`<p class="say">${s[3]}</p>`):''}<p class="ad"><strong>How it adapts:</strong> ${J.adapt[u.layer]||''} <a href="${APP}#healing"${out}>Healing over time</a></p><div class="acts"><button type="button" class="btn sm" id="iso" aria-pressed="${isolate}">${isolate?'Show everything':'Isolate'}</button><button type="button" class="btn sm" id="hide">Hide this</button></div>`;}
+drawPage();
 
 /* ---------- load the 3D parts after the page is up ---------- */
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src));document.body.append(s);});
@@ -127,9 +141,9 @@ cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)e.stopImmediatePropaga
 controls.enablePan=false;controls.enableDamping=!reduced;controls.dampingFactor=.09;controls.minDistance=J.zoom[0];controls.maxDistance=J.zoom[1];controls.rotateSpeed=.8;
 /* warm key, cool sky fill and a blue rim, to sit with the Blender scenes */
 scene.add(new THREE.HemisphereLight(0xeaf0ff,0x4a4f8a,.46));
-const key=new THREE.DirectionalLight(0xfff3e4,.86);key.position.set(50,70,60);scene.add(key);
+const key=new THREE.DirectionalLight(0xfff3e4,.86*(J.light||1));key.position.set(50,70,60);scene.add(key);
 const rim=new THREE.DirectionalLight(0x8fa0ff,.75);rim.position.set(-60,20,-50);scene.add(rim);
-const camLight=new THREE.DirectionalLight(0xffffff,.36);scene.add(camLight);
+const camLight=new THREE.DirectionalLight(0xffffff,.36*(J.light||1));scene.add(camLight);
 
 function b64(s,T){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new T(u.buffer);}
 const milli=s=>{const q=b64(s,Int16Array),f=new Float32Array(q.length);for(let i=0;i<q.length;i++)f[i]=q[i]/1000;return f;};
@@ -143,18 +157,27 @@ for(const d of JOINT_DATA.meshes){const base=milli(d.pos),g=new THREE.BufferGeom
  const u=mesh.userData={id:d.id,layer:lay,base,bn:g.attributes.normal.array.slice(),n:base.length/3,moving:false,anc:d.anc?milli(d.anc):null,pseg:d.pseg,dseg:d.dseg,col:mat.color.clone()};
  R.skin(u,d,b64);mesh.renderOrder=lay==='cart'?1:(LAYERS[lay].ghost?3:0);scene.add(mesh);meshes.push(mesh);byId[d.id]=mesh;}
 if(R.ready)R.ready();
-$('#load').hidden=true;$('#flex').disabled=false;
+$('#load').hidden=true;ready=true;$('#flex').disabled=false;
 
 /* ---------- movement ---------- */
-function move(deg){theta=deg;R.apply(deg);
+function move(d){theta=d;R.apply(big?d*10:d,setKey);
  for(const m of meshes)if(m.userData.moving){const g=m.geometry;g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();g.boundingBox=null;}
- $('#flexo').textContent=Math.round(deg)+'°';dirty=true;labelsDirty=true;renderPain();}
-$('#flex').addEventListener('input',e=>move(+e.target.value));
+ $('#flexo').textContent=deg(d);dirty=true;labelsDirty=true;clearTimeout(settle);settle=setTimeout(()=>{labelsDirty='force';},240);renderPain();}
+let settle=0;
+on('#flex','input',e=>move(+e.target.value));
+function setBig(v){big=v;const b=$('#big'),t=$('#bigtag');if(b)b.setAttribute('aria-pressed',v);if(t){t.hidden=!v;t.textContent=A.move.tag||'';}$('#hint').hidden=$('#hint').hidden||v;}
+on('#big','click',()=>{setBig(!big);if(big&&!theta){$('#flex').value=A.move.max;theta=A.move.max;}move(theta);});
+/* hip joint or pelvis: parts, slider, stories and panels change together */
+on('[data-set]','click',e=>{const k=e.target.closest('[data-set]').dataset.set;if(k!==setKey)useSet(k);});
+function useSet(k){move(0);setBig(false);selected=null;isolate=false;hovered=null;setKey=k;A=Object.assign({},J,SETS[k]);PS=stateFor(A);view=A.viewList[0][0];loadLayers();drawPage();savePS();setView(view);try{history.replaceState(null,'','#'+k);}catch(e){}}
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(SETS&&SETS[k]&&k!==setKey)useSet(k);});
+redraw=()=>refresh();
 
 /* ---------- visibility, ghosting, selection ---------- */
-const layerOn={};for(const k in LAYERS){const s=store('L-'+k);layerOn[k]=s===null?LAYERS[k].on:s==='1';}
+const layerOn={},LK=k=>'L-'+(setKey?setKey+'-':'')+k;function loadLayers(){for(const k in LAYERS){const s=store(LK(k));layerOn[k]=s===null?LAYERS[k].on:s==='1';}}loadLayers();
 const hiddenIds=new Set(),openLists=new Set();let override=null,hovered=null;
-const visibleMesh=m=>{const u=m.userData;return !(override&&override.has(u.id))&&layerOn[u.layer]&&!hiddenIds.has(u.id);};
+const visibleMesh=m=>{const u=m.userData;return !(A.show&&!A.show.has(u.id))&&!(override&&override.has(u.id))&&layerOn[u.layer]&&!hiddenIds.has(u.id);};
+const inSet=m=>!A.show||A.show.has(m.userData.id);
 const isGhost=m=>ghostOn()&&!!LAYERS[m.userData.layer].ghost&&m!==selected;
 const SEL=new THREE.Color('#D8FF6A'),SELL=SEL.clone().convertSRGBToLinear(),HOV=new THREE.Color('#ffffff');
 function refresh(){for(const m of meshes){const u=m.userData,mat=m.material;m.visible=visibleMesh(m);
@@ -164,25 +187,25 @@ function refresh(){for(const m of meshes){const u=m.userData,mat=m.material;m.vi
   else if(m===hovered){mat.emissive.copy(HOV);mat.emissiveIntensity=.14;}else mat.emissiveIntensity=0;}
  dirty=true;labelsDirty=true;renderLayers();}
 function select(m){selected=m;if(!m)isolate=false;else if(!m.visible){layerOn[m.userData.layer]=true;hiddenIds.delete(m.userData.id);}refresh();renderPart();}
-$('#part').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+on('#part','click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='iso'){isolate=!isolate;refresh();renderPart();$('#iso').focus();}else if(b.id==='hide'){hiddenIds.add(selected.userData.id);select(null);}else select(null);});
 /* A tap on the model or a label. On the pain tab the reader stays there and sees the signal land. */
 function tapped(m,pt){if(m&&m!==selected&&pt)sendSignal(m,pt);select(m===selected?null:m);
- if(tab==='pain'){const el=$('#sent');if(!selected){el.textContent=HINT;return;}const inn=J.nerves(selected.userData);
+ if(tab==='pain'){const el=$('#sent');if(!selected){el.textContent=hint();return;}const inn=J.nerves(selected.userData);
   el.innerHTML=(inn?`Signal sent from: <b>${S[selected.userData.id][0]}</b>.`:`<b>${S[selected.userData.id][0]}</b> has no nerves, so no signal was sent.`)+' <button type="button" class="link" id="readpart">Read about it</button>';return;}
  if(selected&&phone()){const edge=$('.ex-stage').getBoundingClientRect().bottom,y=$('#part').getBoundingClientRect().top;if(y<edge||y>innerHeight-190)scrollBy({top:y-edge-12,behavior:reduced?'auto':'smooth'});}}
-$('#sent').addEventListener('click',e=>{if(e.target.id==='readpart'){setTab('parts');toTop();}});
+on('#sent','click',e=>{if(e.target.id==='readpart'){setTab('parts');toTop();}});
 function renderLayers(){const keep=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset:{},fk=keep.layer?`[data-layer="${keep.layer}"]`:keep.list?`[data-list="${keep.list}"]`:keep.sel?`[data-sel="${keep.sel}"]`:null;
- $('#layers').innerHTML=Object.keys(LAYERS).map(k=>{const L=LAYERS[k],items=meshes.filter(m=>m.userData.layer===k),hid=items.filter(m=>hiddenIds.has(m.userData.id)).length,o=openLists.has(k);
-  return `<div class="layer"><div class="lrow">${swatch(k)}<button type="button" class="lname" data-list="${k}" aria-expanded="${o}"><b>${L.name}</b><small>${items.length} ${items.length===1?'part':'parts'}${L.note?', '+L.note+' for teaching':''}${hid?`, ${hid} hidden`:''}</small></button><label class="switch"><input type="checkbox" data-layer="${k}" aria-label="Show ${L.name.toLowerCase()}" ${layerOn[k]?'checked':''}><i></i></label></div>${o?`<div class="chips">${items.map(m=>`<button type="button" class="chip" data-sel="${m.userData.id}" aria-pressed="${m===selected}">${S[m.userData.id][0]}${hiddenIds.has(m.userData.id)?' (hidden)':''}</button>`).join('')}</div>`:''}</div>`;}).join('');
+ $('#layers').innerHTML=Object.keys(LAYERS).filter(k=>meshes.some(m=>m.userData.layer===k&&inSet(m))).map(k=>{const L=LAYERS[k],items=meshes.filter(m=>m.userData.layer===k&&inSet(m)),hid=items.filter(m=>hiddenIds.has(m.userData.id)).length,o=openLists.has(k);
+  return `<div class="layer"><div class="lrow">${swatch(k)}<button type="button" class="lname" data-list="${k}" aria-expanded="${o}"><b>${tx(L.name)}</b><small>${items.length} ${items.length===1?'part':'parts'}${L.note?', '+L.note+' for teaching':''}${hid?`, ${hid} hidden`:''}</small></button><label class="switch"><input type="checkbox" data-layer="${k}" aria-label="Show ${tx(L.name).toLowerCase()}" ${layerOn[k]?'checked':''}><i></i></label></div>${o?`<div class="chips">${items.map(m=>`<button type="button" class="chip" data-sel="${m.userData.id}" aria-pressed="${m===selected}">${S[m.userData.id][0]}${hiddenIds.has(m.userData.id)?' (hidden)':''}</button>`).join('')}</div>`:''}</div>`;}).join('');
  if(fk){const f=$('#layers '+fk);if(f)f.focus({preventScroll:true});}}
-$('#layers').addEventListener('change',e=>{const k=e.target.dataset.layer;if(!k)return;layerOn[k]=e.target.checked;store('L-'+k,e.target.checked?'1':'0');
+on('#layers','change',e=>{const k=e.target.dataset.layer;if(!k)return;layerOn[k]=e.target.checked;store(LK(k),e.target.checked?'1':'0');
  if(e.target.checked)for(const m of meshes)if(m.userData.layer===k)hiddenIds.delete(m.userData.id);
  if(selected&&!visibleMesh(selected)){selected=null;isolate=false;renderPart();}refresh();});
-$('#layers').addEventListener('click',e=>{const l=e.target.closest('[data-list]');if(l){const k=l.dataset.list;openLists.has(k)?openLists.delete(k):openLists.add(k);renderLayers();return;}
+on('#layers','click',e=>{const l=e.target.closest('[data-list]');if(l){const k=l.dataset.list;openLists.has(k)?openLists.delete(k):openLists.add(k);renderLayers();return;}
  const b=e.target.closest('[data-sel]');if(b){hiddenIds.delete(b.dataset.sel);select(byId[b.dataset.sel]);if(!phone())$('#part').scrollIntoView({block:'nearest',behavior:reduced?'auto':'smooth'});else tapped0();}});
 function tapped0(){const edge=$('.ex-stage').getBoundingClientRect().bottom,y=$('#part').getBoundingClientRect().top;scrollBy({top:y-edge-12,behavior:reduced?'auto':'smooth'});}
-$('#optGhost').addEventListener('change',refresh);$('#optLabels').addEventListener('change',()=>{labelsDirty=true;});
+on('#optGhost','change',()=>refresh());on('#optLabels','change',()=>{labelsDirty=true;});
 
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
@@ -196,12 +219,12 @@ cv.addEventListener('pointerleave',()=>{hovQ=null;if(hovered){hovered=null;refre
 
 /* ---------- views ---------- */
 let anim=null;
-function fitDist(v){const t=Math.tan(15*Math.PI/180),asp=Math.max(.3,stage.clientWidth/Math.max(1,stage.clientHeight)),[H,W]=J.fit(v);return Math.min(J.zoom[1],Math.max(H/(2*t),W/(2*t*asp)));}
-function goal(v){const q=new THREE.Vector3(...J.target(v));return [q.clone().add(new THREE.Vector3(...J.views[v]).normalize().multiplyScalar(fitDist(v))),q];}
+function fitDist(v){const t=Math.tan(15*Math.PI/180),asp=Math.max(.3,stage.clientWidth/Math.max(1,stage.clientHeight)),[H,W]=A.fit(v);return Math.min(J.zoom[1],Math.max(H/(2*t),W/(2*t*asp)));}
+function goal(v){const q=new THREE.Vector3(...A.target(v));return [q.clone().add(new THREE.Vector3(...A.views[v]).normalize().multiplyScalar(fitDist(v))),q];}
 function fly(p,q){if(reduced){camera.position.copy(p);controls.target.copy(q);controls.update();}else anim={t0:performance.now(),p0:camera.position.clone(),q0:controls.target.clone(),p1:p,q1:q};}
-function setView(v){press('[data-view]','view',v);override=J.hide[v]||null;if(J.flatten.includes(v)&&theta>0){$('#flex').value=0;move(0);}
+function setView(v){view=v;press('[data-view]','view',v);override=A.hide[v]||null;if(A.flatten.includes(v)&&theta>0){$('#flex').value=0;move(0);}
  fly(...goal(v));if(selected&&!visibleMesh(selected)){selected=null;isolate=false;renderPart();}refresh();}
-$('#stagebar').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
+on('#stagebar','click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
 $('#zoom').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const q=controls.target,d=camera.position.clone().sub(q);d.setLength(clamp(d.length()*(b.dataset.z==='1'?.78:1.28),J.zoom[0],J.zoom[1]));fly(q.clone().add(d),q.clone());});
 
 /* ---------- labels ---------- */
@@ -221,7 +244,7 @@ function updateLabels(force){const show=$('#optLabels').checked,W=stage.clientWi
   if(doOcc){const d=tmp.distanceTo(camera.position);ray.set(camera.position,tmp.clone().sub(camera.position).normalize());ray.far=d-0.4;L.occ=ray.intersectObjects(vis,false).some(x=>x.object!==m);ray.far=Infinity;}
   tmp.project(camera);if(tmp.z>1){L.el.hidden=true;continue;}
   let forced=false;if(J.note){const t=J.note(L.id,theta);if(t!==null){forced=!!t;L.el.classList.toggle('note',forced);L.el.firstChild.textContent=t||J.labels[L.id][0];}}
-  const sx=(tmp.x+1)/2*W,sy=(1-tmp.y)/2*H,w=L.el.firstChild.textContent.length*6.9+24,off=sy<50||sy>H-8||sx<w/2+4||sx>W-w/2-4||(sx+w/2>W-62&&sy<150)||(nerve&&sx-w/2<290&&sy<130);let hide=L.occ||off;
+  const sx=(tmp.x+1)/2*W,sy=(1-tmp.y)/2*H,w=L.el.firstChild.textContent.length*6.9+24,off=sy<(SETS?112:50)||sy>H-8||sx<w/2+4||sx>W-w/2-4||(sx+w/2>W-62&&sy<150)||(nerve&&sx-w/2<290&&sy<(SETS?190:130));let hide=L.occ||off;
   if(!hide){const r=[sx-w/2,sy-46,sx+w/2,sy-14];if(placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])&&m!==selected&&!forced)hide=true;else placed.push(r);}
   L.el.hidden=hide;L.el.classList.toggle('on',m===selected);L.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`;}}
 
@@ -232,8 +255,8 @@ function nerveColour(m){const u=m.userData,mat=m.material;
  if(u.rim){if(nerve){if(!u.vc){const C=new Float32Array(u.n*3),hot=u.col.clone().lerp(AMB,.6);for(let i=0;i<u.n;i++){const c=u.rim[i]>.68?hot:GRY;C[3*i]=c.r;C[3*i+1]=c.g;C[3*i+2]=c.b;}m.geometry.setAttribute('color',new THREE.BufferAttribute(C,3));u.vc=true;}
    if(!mat.vertexColors){mat.vertexColors=true;mat.needsUpdate=true;}mat.color.set(0xffffff);}
   else if(mat.vertexColors){mat.vertexColors=false;mat.needsUpdate=true;}return;}
- if(!nerve)return;if(u.layer==='cart')mat.color.copy(GRY);else mat.color.lerp(AMB,solidLayer(u.layer)?.22:u.layer==='lab'?.35:.55);}
-$('#optNerve').addEventListener('change',e=>{nerve=e.target.checked;$('#nlegend').hidden=!nerve;refresh();});
+ if(!nerve)return;if(u.layer==='cart')mat.color.copy(GRY);else mat.color.lerp(AMB,solidLayer(u.layer)?.22:(u.layer==='lab'||u.layer==='disc')?.35:.55);}
+on('#optNerve','change',e=>{nerve=e.target.checked;$('#nlegend').hidden=!nerve;refresh();});
 const pulses=[],pulseGeo=new THREE.SphereGeometry(1,12,8),TOPC=new THREE.Vector3(...J.spine);let flash=0,tPrev=0;
 function sendSignal(m,pt){if(!J.nerves(m.userData))return;const n=Math.round(3+Math.min(6,PM.N*PM.S*.8)),r=.22+.05*Math.min(6,PM.N*PM.S);
  for(let i=0;i<n;i++){const s=new THREE.Mesh(pulseGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(AMBER),transparent:true,opacity:0,depthTest:false,depthWrite:false}));s.scale.setScalar(r);s.renderOrder=30;scene.add(s);
@@ -264,9 +287,9 @@ function frame(now){
  if(dirty)draw();
  if(labelsDirty){updateLabels(labelsDirty==='force');labelsDirty=false;}
  requestAnimationFrame(frame);}
-{const v=J.viewList[0][0],[p,q]=goal(v);override=J.hide[v]||null;camera.position.copy(p);controls.target.copy(q);controls.update();}
+{const v=view,[p,q]=goal(v);override=A.hide[v]||null;camera.position.copy(p);controls.target.copy(q);controls.update();}
 refresh();renderPart();requestAnimationFrame(frame);
-window.__joint={move:d=>{$('#flex').value=d;move(d);},setView:v=>{setView(v);if(anim)anim.t0=-1e9;},tap:id=>{const m=byId[id];tapped(m,new THREE.Vector3().fromArray(m.geometry.attributes.position.array,0));},layer:(k,v)=>{layerOn[k]=v;refresh();},ids:()=>meshes.map(m=>m.userData.id),tab:setTab,gap:R.gap,
+window.__joint={move:d=>{$('#flex').value=d;move(d);},set:useSet,big:v=>{setBig(v);move(theta);},setView:v=>{setView(v);if(anim)anim.t0=-1e9;},tap:id=>{const m=byId[id];tapped(m,new THREE.Vector3().fromArray(m.geometry.attributes.position.array,0));},layer:(k,v)=>{layerOn[k]=v;refresh();},ids:()=>meshes.map(m=>m.userData.id),tab:setTab,gap:R.gap,
  check:()=>meshes.map(m=>{const P=m.geometry.attributes.position.array;let s=0;for(let i=0;i<P.length;i++)s+=P[i]*((i%7)+1);return s;})};
 }
 })();
